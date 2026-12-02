@@ -125,7 +125,7 @@ async function main(): Promise<void> {
   // Enough quads that a 50 m swell is resolved even on the low preset.
   // Spectrum size, not tessellation: the plane gets one quad per spectrum cell.
   const water = await createWater(bundle.nodeBased, {
-    size: quality === 'high' ? 128 : quality === 'medium' ? 96 : 64,
+    size: quality === 'high' ? 128 : quality === 'medium' ? 64 : 32,
     amplitude: quality === 'low' ? 0.7 : 1,
     updateHz: quality === 'low' ? 15 : 20
   })
@@ -583,6 +583,7 @@ async function main(): Promise<void> {
       return { saved: next, profiles: Object.keys(PROFILES) }
     },
     scatter: () => ({ ...scatter.stats }),
+    waterInfo: () => ({ ...water.stats }),
     net: () => (net ? { ...net.stats } : null),
     missions: () => ({
       active: missions.state.active?.id ?? null,

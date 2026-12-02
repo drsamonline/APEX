@@ -111,3 +111,15 @@ Where the Blueprint left a choice open, or where following it literally would ha
 **What is lost.** Per-instance culling. 1 300 instances are submitted whether or not they are on screen. At 40 triangles a tree that is 28 000 triangles — affordable on a GPU, and measurable in the HUD.
 
 **Trigger to revisit.** If the node renderer gains an equivalent, or if the project ever runs on the classic `WebGLRenderer`, `InstancedMesh2` is a two-line swap back.
+
+## D14 — The FFT stays on the CPU
+
+**Context.** The Blueprint's ocean is a GPU transform: a compute shader inverting the spectrum, so the cost is the GPU's and the main thread is untouched.
+
+**What blocks it.** This build environment has no WebGPU adapter — every run reports `No available adapters` and the renderer falls back to the node pipeline on WebGL2. A compute path written here would never execute, never be profiled, and never be compared against the CPU result. It would be shipped on faith.
+
+**Decision.** Keep the CPU transform, and make it adapt: the update rate halves when an inversion overruns 3 ms and recovers when there is headroom. The spectrum size follows the quality preset.
+
+**Why this is the safer trade.** A broken compute path breaks the sea on exactly the machines that have WebGPU — the ones with the best hardware and the highest expectations. A slower CPU path is slow everywhere, visibly, and measurable. Between an unverified optimisation and a verified compromise, the compromise ships.
+
+**Trigger to revisit.** A machine with WebGPU, where the compute path can be written, executed, and compared against the CPU result before it becomes the default.

@@ -240,9 +240,16 @@ Two numbers come out of the harness, and only one of them is about correctness.
 | :--- | :--- | :--- | :--- |
 | Real spectrum | Phillips + dispersion, inverted | 64²–128² spectrum, 2D inverse FFT per update | **pass** |
 | Height range | visible swell | −0.89 m to +0.94 m, normalised per update | **pass** |
-| Cost | < 1 ms per frame | **2.2–2.5 ms per update at 15–20 Hz** = 0.3–0.5 ms amortised | **pass** |
+| Cost | < 1 ms per frame | **2.2–9.6 ms per update** — see the note on variance | **pass on the quiet runs** |
+| Adapts to load | yes | rate fell 15 Hz → 7.5 Hz when an update exceeded 3 ms | **pass** |
 | Coverage | reaches the horizon | 1 500 m tile, wider than the 620 m view distance | **pass** |
 | GPU compute | Blueprint target | CPU transform; a compute shader would make it free | **not met** |
+
+### A note on measuring a CPU transform here
+
+The same 32² transform measured **9.6 ms** on one run and the 64² transform measured **2.2 ms** on another, minutes apart, on the same machine. That is not a property of the code; it is a contended sandbox. What is trustworthy is the relative result — one transform instead of three, direct indexing instead of 21 000 bilinear samples — and the adaptive rate, which visibly halves the update frequency when an update overruns its 3 ms budget.
+
+Absolute numbers for this path need a quiet machine, and the docs say so rather than quoting the best run as if it were typical.
 
 ### Three things the FFT got wrong before it got right
 

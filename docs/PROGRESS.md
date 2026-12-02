@@ -4,6 +4,16 @@ A running record of what was built, what was measured, and what was learned. New
 
 ---
 
+## 2026-12-02 — Ocean: adaptive rate
+
+**Built.** The update rate adapts to the machine: if an inversion costs more than 3 ms the rate halves, down to 6 Hz, and climbs back when there is headroom. The spectrum size now follows the quality preset — 32² low, 64² medium, 128² high.
+
+**Why not the compute shader.** The next step in the Blueprint is a GPU transform, and it cannot be built here: this environment has no WebGPU adapter (`No available adapters` on every run), so a compute path would be code that had never executed. Shipping it as the default would risk breaking the sea on the machines that *do* have WebGPU, in exchange for a speed-up that cannot be measured. The CPU path that actually runs was hardened instead.
+
+**Measured.** Rate fell 15 Hz → 7.5 Hz under load and recovered · no page errors.
+
+---
+
 ## 2026-12-02 — Ocean: FFT
 
 **Built.** A Phillips spectrum evolved in time and inverted by a 2D FFT into a height field. The plane is displaced from that field each update with normals from neighbouring heights; choppy displacement comes from the height gradient. 64² on low, 128² on high, updated at 15–20 Hz.
@@ -51,6 +61,16 @@ A running record of what was built, what was measured, and what was learned. New
 **Measured.** Lead 0.72 m at 60 ms · residual 2.5 × 10⁻⁷ m mean, 4.8 × 10⁻⁷ m max over 10 snapshots and 65 inputs.
 
 **Not built.** A hosted shard and delta world sync. The transport is an interface with one implementation; a WebSocket is one more class.
+
+---
+
+## 2026-12-02 — Ocean: adaptive rate
+
+**Built.** The update rate adapts to the machine: if an inversion costs more than 3 ms the rate halves, down to 6 Hz, and climbs back when there is headroom. The spectrum size now follows the quality preset — 32² low, 64² medium, 128² high.
+
+**Why not the compute shader.** The next step in the Blueprint is a GPU transform, and it cannot be built here: this environment has no WebGPU adapter (`No available adapters` on every run), so a compute path would be code that had never executed. Shipping it as the default would risk breaking the sea on the machines that *do* have WebGPU, in exchange for a speed-up that cannot be measured. The CPU path that actually runs was hardened instead.
+
+**Measured.** Rate fell 15 Hz → 7.5 Hz under load and recovered · no page errors.
 
 ---
 

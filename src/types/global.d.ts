@@ -43,6 +43,7 @@ declare global {
       particles: () => { capacity: number; spawned: number }
       cast: (index?: number) => { ability: unknown; reason?: string }
       scatter: () => { trees: number; rocks: number; builds: number; buildMs: number }
+      waterInfo: () => { updates: number; lastMs: number; maxMs: number; hz: number }
       net: () => {
         sent: number
         snapshots: number

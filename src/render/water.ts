@@ -25,6 +25,13 @@ export interface WaterOptions {
   amplitude?: number
   /** Height-field updates per second. */
   updateHz?: number
+  /**
+   * If an update costs more than this, the update rate halves — down to
+   * `minHz`. The sea keeps moving; it just moves at a lower rate instead of
+   * taking the frame with it.
+   */
+  budgetMs?: number
+  minHz?: number
 }
 
 export interface Water {
@@ -32,7 +39,7 @@ export interface Water {
   update(dt: number, player: { x: number; z: number }): void
   /** Height of the water surface at a world position. */
   heightAt(x: number, z: number): number
-  stats: { updates: number; lastMs: number; maxMs: number }
+  stats: { updates: number; lastMs: number; maxMs: number; hz: number }
   dispose(): void
 }
 
@@ -80,9 +87,12 @@ export async function createWater(
     baseZ[i] = position.getZ(i)
   }
 
-  const stats = { updates: 0, lastMs: 0, maxMs: 0 }
+  const stats = { updates: 0, lastMs: 0, maxMs: 0, hz: updateHz }
+  const budgetMs = options.budgetMs ?? 3
+  const minHz = options.minHz ?? 6
   let clock = 0
   let accumulator = 0
+  let currentHz = updateHz
 
   /**
    * Displace the plane from the height field.
@@ -144,10 +154,19 @@ export async function createWater(
     mesh.position.z = Math.round(player.z / step) * step
 
     accumulator += dt
-    const interval = 1 / updateHz
-    if (accumulator >= interval) {
-      accumulator = accumulator % interval
+    if (accumulator >= 1 / currentHz) {
+      accumulator = accumulator % (1 / currentHz)
       displace()
+
+      // Adapt the rate, not the quality: a slow machine gets a slower sea
+      // rather than a frame that stalls every time the spectrum is inverted.
+      if (stats.lastMs > budgetMs && currentHz > minHz) {
+        currentHz = Math.max(minHz, currentHz / 2)
+        stats.hz = currentHz
+      } else if (stats.lastMs < budgetMs * 0.4 && currentHz < updateHz) {
+        currentHz = Math.min(updateHz, currentHz * 2)
+        stats.hz = currentHz
+      }
     }
   }
 

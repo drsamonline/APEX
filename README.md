@@ -34,7 +34,7 @@ Terrain generated in Rust · physics in a worker · shaders written once in TSL 
 | **One shader source** | Every material is TSL. The same code compiles to WGSL on WebGPU and GLSL on the WebGL2 fallback. No raw WGSL or GLSL anywhere in the repo. |
 | **Dual simulation core** | A deterministic Rust core compiled to WASM, mirrored in TypeScript so a clean clone runs without a toolchain, kept honest by a differential parity test (delta `5.95e-5` over 600 ticks). |
 | **Physics owns collision, not time** | Rapier runs in a worker. The page owns the clock and sends one step per 1/60 s. No `setInterval` anywhere. |
-| **A sea with a spectrum** | A Phillips spectrum evolved in time and inverted by a 2D FFT into a height field; the plane is displaced from it each update, with normals from neighbouring heights. Foam on crests. |
+| **A sea with a spectrum** | A Phillips spectrum evolved in time and inverted by a 2D FFT into a height field; the plane is displaced from it each update, with normals from neighbouring heights. The update rate halves itself when an inversion overruns its budget. |
 | **A populated world** | 630 conifers and rocks placed by rejection sampling on the same height function physics collides against — no tree floats, none grows in the sea or on a cliff. Two draw calls. |
 | **Streamed terrain** | A quadtree of chunks around the player, doubling in size with distance, built nearest-first against a 2.5 ms per-frame budget with pooled buffers. |
 | **Terrain that is solid** | A Rapier heightfield follows the player in the worker. Renderer and physics agree to 0.11 m. |
