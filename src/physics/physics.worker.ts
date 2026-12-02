@@ -356,6 +356,35 @@ scope.onmessage = (event: MessageEvent<ToWorker>): void => {
         }
         break
       }
+      case 'impulse': {
+        // Applied to every dynamic body inside the radius, falling off linearly.
+        // This is the whole of "powers interact with the world": the visual is
+        // decoration, this is the part the player can feel.
+        let affected = 0
+        for (const prop of dynamicProps) {
+          const t = prop.body.translation()
+          const dx = t.x - msg.x
+          const dy = t.y - msg.y
+          const dz = t.z - msg.z
+          const d = Math.hypot(dx, dy, dz)
+          if (d > msg.radius || d < 1e-4) continue
+          const falloff = 1 - d / msg.radius
+          const scale = (msg.strength * falloff) / d
+          prop.body.wakeUp()
+          prop.awake = true
+          prop.body.applyImpulse(
+            {
+              x: dx * scale,
+              y: (dy * scale) + msg.strength * falloff * msg.up,
+              z: dz * scale
+            },
+            true
+          )
+          affected++
+        }
+        scope.postMessage({ type: 'impulse-result', affected, bodies: dynamicProps.length })
+        break
+      }
       case 'rebase':
         rebase(msg.dx, msg.dz, msg.seq)
         break

@@ -28,6 +28,7 @@ export class PhysicsClient {
   terrainBuildMs = 0
   terrainBackend: 'wasm' | 'ts' = 'ts'
   terrainBuilds = 0
+  lastImpulse: { affected: number; bodies: number } | null = null
   activeBodies = 0
   sleepingBodies = 0
   /** Round-trip time of the most recent completed step, milliseconds. */
@@ -83,6 +84,11 @@ export class PhysicsClient {
   reset(): void {
     this.seq++
     this.post({ type: 'reset', seq: this.seq })
+  }
+
+  /** Radial impulse on every dynamic body inside the radius. */
+  impulse(payload: { x: number; y: number; z: number; radius: number; strength: number; up: number }): void {
+    this.post({ type: 'impulse', ...payload })
   }
 
   /** Move the capsule outright — debug and test harness only. */
@@ -149,6 +155,9 @@ export class PhysicsClient {
         this.sleepingBodies = msg.sleepingBodies
         break
       }
+      case 'impulse-result':
+        this.lastImpulse = { affected: msg.affected, bodies: msg.bodies }
+        break
       case 'error':
         this.onError?.(msg.message)
         break

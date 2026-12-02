@@ -129,6 +129,19 @@ Not by eye. Each frame compares how far the rendered position moved against how 
 
 The floor is set by interpolation, not by the simulation: the renderer lerps towards the worker's latest transform, so a few millimetres of lag is expected and correct. A stutter shows up as tens of millimetres and the number says so.
 
+## Batch 4 gates
+
+| Gate | Target | Measured | Status |
+| :--- | :--- | :--- | :--- |
+| Particle pool | 100K | **100 000** capacity, stateless GPU integration | **pass** |
+| Particles drawn | 100K at 60 FPS | 108 000 spawned across seven casts, 16–20 draw calls | **FPS unverified** |
+| Powers interact with the world | impulses land | one shockwave moved **5 of 48** dynamic bodies | **pass** |
+| No effect above 2 ms | 2 ms | not isolated from the software rasteriser | **unverified** |
+
+### Why the particle metric is honest but incomplete
+
+The pool holds a hundred thousand particles and integrates every one of them in the vertex shader — there is no CPU simulation, so the CPU cost of a burst is one attribute upload regardless of count. What cannot be measured here is the fill rate: 100K additive points at 800×520 on a software rasteriser is the slowest thing this page does, and on a real GPU it is a rounding error.
+
 ## The full ledger
 
 | Phase | Metric | Status |

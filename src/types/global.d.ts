@@ -28,6 +28,15 @@ declare global {
       anim: () => { state: string; weights: Record<string, number> }
       jitter: () => { meanMm: number; peakMm: number }
       bodies: () => { active: number; sleeping: number }
+      powers: () => {
+        selected: string | null
+        energy: number
+        cooldowns: Record<string, number>
+        casts: number
+        lastImpulse: { affected: number; bodies: number } | null
+      }
+      particles: () => { capacity: number; spawned: number }
+      cast: (index?: number) => { ability: unknown; reason?: string }
       parity: () => Promise<{
         ok: boolean
         reason?: string

@@ -40,7 +40,25 @@ export interface TeleportMessage {
   z: number
 }
 
-export type ToWorker = InitMessage | StepMessage | ResetMessage | RebaseMessage | TeleportMessage
+/** A radial impulse — how a superpower touches the world. */
+export interface ImpulseMessage {
+  type: 'impulse'
+  x: number
+  y: number
+  z: number
+  radius: number
+  strength: number
+  /** Extra upward bias, 0..1, so a shockwave launches rather than shoves. */
+  up: number
+}
+
+export type ToWorker =
+  | InitMessage
+  | StepMessage
+  | ResetMessage
+  | RebaseMessage
+  | TeleportMessage
+  | ImpulseMessage
 
 export interface ReadyMessage {
   type: 'ready'
@@ -68,9 +86,15 @@ export interface StateMessage {
   sleepingBodies: number
 }
 
+export interface ImpulseResultMessage {
+  type: 'impulse-result'
+  affected: number
+  bodies: number
+}
+
 export interface ErrorMessage {
   type: 'error'
   message: string
 }
 
-export type FromWorker = ReadyMessage | StateMessage | ErrorMessage
+export type FromWorker = ReadyMessage | StateMessage | ImpulseResultMessage | ErrorMessage

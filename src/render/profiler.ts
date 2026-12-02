@@ -24,6 +24,10 @@ export interface ProfilerSample {
   activeBodies: number
   sleepingBodies: number
   jitterMm: number
+  power: string
+  energy: number
+  maxEnergy: number
+  particles: number
 }
 
 export class Profiler {
@@ -49,7 +53,10 @@ export class Profiler {
       chunkms: get('m-chunkms'),
       anim: get('m-anim'),
       bodies: get('m-bodies'),
-      jitter: get('m-jitter')
+      jitter: get('m-jitter'),
+      power: get('m-power'),
+      energy: get('m-energy'),
+      particles: get('m-particles')
     }
     this.bar = get('m-bar')
   }
@@ -80,6 +87,9 @@ export class Profiler {
     this.set('anim', sample.anim, 'ok')
     this.set('bodies', `${sample.activeBodies} / ${sample.activeBodies + sample.sleepingBodies}`)
     this.set('jitter', `${sample.jitterMm.toFixed(1)} mm`, sample.jitterMm <= 8 ? 'ok' : sample.jitterMm <= 30 ? 'warn' : 'bad')
+    this.set('power', sample.power, 'ok')
+    this.set('energy', `${Math.round(sample.energy)} / ${sample.maxEnergy}`, sample.energy > 20 ? 'ok' : 'warn')
+    this.set('particles', formatCount(sample.particles))
 
     if (this.bar) {
       const ratio = Math.min(1, sample.frameMs / 16.67)

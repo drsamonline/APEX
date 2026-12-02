@@ -19,6 +19,8 @@ import { loadTerrainSource } from './world/terrain-source'
 import { SaveSystem, emptySave } from './core/save'
 import { Sfx } from './audio/sfx'
 import { AudioDirector } from './audio/director'
+import { ParticleSystem, primeParticleModules } from './vfx/particles'
+import { PowerRuntime } from './vfx/powers'
 import { setWasmBase } from './sim/wasm-module'
 
 /**
@@ -90,6 +92,17 @@ async function main(): Promise<void> {
     })
     .catch((err: unknown) => console.warn('[apex] query world unavailable', err))
 
+  // Particles need the node modules primed before the pool is built. On the
+  // classic WebGL path there is no TSL, so the pool is skipped rather than
+  // silently drawing nothing.
+  let particles: ParticleSystem | null = null
+  if (bundle.nodeBased) {
+    const [webgpu, tsl] = await Promise.all([import('three/webgpu'), import('three/tsl')])
+    primeParticleModules(webgpu as unknown as Record<string, any>, tsl as unknown as Record<string, any>)
+    particles = new ParticleSystem(100_000)
+    sceneBundle.scene.add(particles.points)
+  }
+
   progress(0.9, 'warming up')
   const rig = new CameraRig(canvas.clientWidth / Math.max(1, canvas.clientHeight))
   const profiler = new Profiler(document.getElementById('hud') as HTMLElement)
@@ -101,6 +114,7 @@ async function main(): Promise<void> {
   // Audio needs a user gesture before it may start. Any key or click will do.
   const sfx = new Sfx()
   const audio = new AudioDirector(sfx)
+  const powers = new PowerRuntime(particles, physics, sfx)
   const startAudio = (): void => audio.start()
   window.addEventListener('keydown', startAudio, { once: true })
   window.addEventListener('pointerdown', startAudio, { once: true })
@@ -169,6 +183,11 @@ async function main(): Promise<void> {
       physics.reset()
       firstSync = true
     }
+    if (e.code >= 'Digit1' && e.code <= 'Digit5') {
+      powers.select(Number(e.code.slice(5)) - 1)
+    }
+    if (e.code === 'KeyQ') powers.cycle(-1)
+    if (e.code === 'KeyE') powers.cycle(1)
     if (e.code === 'KeyM') {
       const muted = audio.toggle()
       if (muted) sfx.setMuted(true)
@@ -180,6 +199,26 @@ async function main(): Promise<void> {
       jitter.reset()
       firstSync = true
     }
+  })
+
+  // Cast on left click once the pointer is locked, so the first click still
+  // grabs the mouse instead of firing into the menu.
+  canvas.addEventListener('mousedown', (event) => {
+    if (event.button !== 0) return
+    if (document.pointerLockElement !== canvas) return
+    const cp = Math.cos(input.pitch)
+    powers.cast({
+      origin: {
+        x: sceneBundle.player.position.x,
+        y: sceneBundle.player.position.y + 0.35,
+        z: sceneBundle.player.position.z
+      },
+      direction: {
+        x: -Math.sin(input.yaw) * cp,
+        y: Math.sin(input.pitch),
+        z: -Math.cos(input.yaw) * cp
+      }
+    })
   })
 
   let raf = 0
@@ -236,6 +275,9 @@ async function main(): Promise<void> {
 
     sceneBundle.player.rotation.y = input.yaw
 
+    powers.update(dt)
+    particles?.update(dt)
+
     sceneBundle.character.update(dt, {
       speed: Math.hypot(stateBuf[SVX], stateBuf[SVZ]),
       flying: (stateBuf[SBITS] & STATE.FLYING) !== 0,
@@ -290,7 +332,11 @@ async function main(): Promise<void> {
         anim: sceneBundle.character.state,
         activeBodies: physics.activeBodies,
         sleepingBodies: physics.sleepingBodies,
-        jitterMm: jitter.mean * 1000
+        jitterMm: jitter.mean * 1000,
+        power: powers.abilities[powers.state.selected]?.name ?? '—',
+        energy: powers.state.energy,
+        maxEnergy: powers.state.maxEnergy,
+        particles: particles?.spawned ?? 0
       },
       now
     )
@@ -366,6 +412,30 @@ async function main(): Promise<void> {
     anim: () => ({ state: sceneBundle.character.state, weights: { ...sceneBundle.character.weights } }),
     jitter: () => ({ meanMm: jitter.mean * 1000, peakMm: jitter.peak * 1000 }),
     bodies: () => ({ active: physics.activeBodies, sleeping: physics.sleepingBodies }),
+    powers: () => ({
+      selected: powers.abilities[powers.state.selected]?.id ?? null,
+      energy: powers.state.energy,
+      cooldowns: { ...powers.state.cooldowns },
+      casts: powers.state.casts,
+      lastImpulse: physics.lastImpulse
+    }),
+    particles: () => ({ capacity: particles?.capacity ?? 0, spawned: particles?.spawned ?? 0 }),
+    cast: (index?: number) => {
+      if (typeof index === 'number') powers.select(index)
+      const cp = Math.cos(input.pitch)
+      return powers.cast({
+        origin: {
+          x: sceneBundle.player.position.x,
+          y: sceneBundle.player.position.y + 0.35,
+          z: sceneBundle.player.position.z
+        },
+        direction: {
+          x: -Math.sin(input.yaw) * cp,
+          y: Math.sin(input.pitch),
+          z: -Math.cos(input.yaw) * cp
+        }
+      })
+    },
     debug: { scene: sceneBundle.scene, renderer: bundle.renderer, physics, sim, streamer }
   }
 

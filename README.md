@@ -39,6 +39,7 @@ Terrain generated in Rust · physics in a worker · shaders written once in TSL 
 | **Floating origin** | At 4 km the world rebases under the player, in the renderer and in every physics body, so f32 never holds a kilometre-scale position. |
 | **Save that cannot corrupt** | Versioned localStorage, every field coerced, an unreadable blob starts a new game instead of a white screen. Ported from [eldervale](https://github.com/drsamonline/eldervale). |
 | **A character, not a capsule** | A figure built from primitives at boot with a seven-state animation machine, coyote time, jump buffering and a lean into the run. Five draw calls, no model, no texture. |
+| **100K particles, no CPU** | A stateless pool integrated in the vertex shader: origin, velocity, birth, lifetime. Five powers cast through one path, each landing a radial impulse in the physics worker. |
 | **Physics that sleeps** | 48 dynamic crates with a 55 m activation radius: woken near the player, slept outside it. Step/render jitter is measured at 1.45 mm. |
 | **Audio with no assets** | Every sound is synthesised with WebAudio: a master limiter, positional panning with occlusion, a breathing drone and ambient beds. Ported from [Hellgate](https://github.com/drsamonline/Hellgate). |
 | **The HUD is the arbiter** | Frame time, CPU, worker round-trip, draw calls against budget, chunk build cost. A feature that does not fit the budget does not ship. |
@@ -134,7 +135,7 @@ crates/
 | 2 | Streamed terrain, LOD, floating origin | 60 FPS across biomes, no chunk > 20 ms | **mostly done** |
 | 3 | Character feel: slopes, flight, CCD | no step/render jitter | **done** |
 | 4 | Superpower VFX framework | 100K particles at 60 FPS | **next** |
-| 5 | Atmosphere, ocean, post-processing | no single effect > 1 ms | queued |
+| 5 | Atmosphere, ocean, post-processing | no single effect > 1 ms | **next** |
 | 6 | Hardening and mobile preset | 60 FPS desktop, 30 FPS mobile | queued |
 | 7 | Content, NPC AI, missions | the world feels authored | queued |
 | 8 | Networking and persistence | optional | queued |

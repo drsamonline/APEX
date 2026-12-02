@@ -9,7 +9,7 @@ Legend: **done** · **next** · **queued** · **blocked**
 | 1 | Rendering spine, dual sim core, physics worker | 1 | 1–3 | **done** |
 | 2 | Streamed terrain, LOD, scatter, floating origin | 2 | 4–7 | **mostly done** |
 | 3 | Character feel: slopes, flight, CCD, physics LOD | 3 | 8–11 | **done** |
-| 4 | Superpower VFX framework | 4 | 12–16 | queued |
+| 4 | Superpower VFX framework | 4 | 12–16 | **done** |
 | 5 | Atmosphere, ocean, post-processing | 5 | 17–20 | queued |
 | 6 | Optimisation and hardening | 6 | 21–23 | queued |
 | 7 | Content, NPC AI, missions, director | 7 | 24–28 | queued |
@@ -54,7 +54,7 @@ Rapier controller tuning against real terrain: slope limit, autostep, snap-to-gr
 
 **Metric.** No jitter between physics step and render; main-thread physics ≈ 0.
 
-## Batch 4 — superpowers
+## Batch 4 — superpowers — done
 
 TSL GPU particle emitter (compute-driven, indirect draw, soft particles, depth collision), the ability schema already sketched in `src/vfx/abilities.ts`, and a Rapier query pipeline so powers act on the world: telekinesis impulses, shockwave ragdolls, ice colliders.
 

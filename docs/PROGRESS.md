@@ -4,6 +4,22 @@ A running record of what was built, what was measured, and what was learned. New
 
 ---
 
+## 2026-12-02 — Batch 4, superpower VFX
+
+**Built.**
+
+- Stateless GPU particle pool: 100 000 particles, each integrated analytically in the vertex shader from origin, velocity, birth and lifetime. No CPU stepping, no readback, and the same code runs on WebGPU and the WebGL2 fallback because there is no compute pass to port.
+- Ability runtime over the existing schema: cooldown, energy, regen, selection, and a single cast path that every power goes through.
+- Radial impulse in the physics worker: falloff by distance, upward bias for shockwaves, and every body it touches is woken out of sleep first.
+- Five powers wired to `1`–`5`, `Q`/`E` to cycle, click to cast.
+- HUD rows for power, energy and particles spawned.
+
+**Measured.** 24 000 particles per cast · 108 000 spawned across seven casts · 16–20 draw calls · one shockwave moved 5 of 48 bodies · no page errors.
+
+**Not claimed.** Frame rate and per-effect milliseconds: both are dominated by the software rasteriser here.
+
+---
+
 ## 2026-12-02 — Batch 3, character feel
 
 **Built.**

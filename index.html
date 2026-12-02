@@ -103,6 +103,10 @@
             <p>A figure built from primitives at boot with a procedural gait, a flight pose and a lean into speed. Five draw calls, zero downloaded assets, palette sampled from a photograph.</p>
           </article>
           <article>
+            <h3>100K particles, no CPU</h3>
+            <p>A stateless pool integrated in the vertex shader from origin, velocity and birth. Five powers cast through one path, each landing a real impulse on the physics bodies it touches.</p>
+          </article>
+          <article>
             <h3>The HUD is the arbiter</h3>
             <p>Frame time, CPU, worker round-trip, draw calls against budget, chunk build cost. A feature that does not fit the budget does not ship.</p>
           </article>
@@ -119,8 +123,8 @@
             <tr><td>1</td><td>Rendering spine, dual core, physics worker</td><td>CPU &lt; 8 ms, draws &lt; 100</td><td><span class="s s-done">done</span></td></tr>
             <tr><td>2</td><td>Streamed terrain, LOD, floating origin</td><td>60 FPS across biomes, no chunk &gt; 20 ms</td><td><span class="s s-mostly">mostly</span></td></tr>
             <tr><td>3</td><td>Character feel: slopes, flight, CCD</td><td>no step/render jitter</td><td><span class="s s-done">done</span></td></tr>
-            <tr><td>4</td><td>Superpower VFX framework</td><td>100K particles at 60 FPS</td><td><span class="s s-next">next</span></td></tr>
-            <tr><td>5</td><td>Atmosphere, ocean, post-processing</td><td>no single effect &gt; 1 ms</td><td><span class="s">queued</span></td></tr>
+            <tr><td>4</td><td>Superpower VFX framework</td><td>100K particles at 60 FPS</td><td><span class="s s-done">done</span></td></tr>
+            <tr><td>5</td><td>Atmosphere, ocean, post-processing</td><td>no single effect &gt; 1 ms</td><td><span class="s s-next">next</span></td></tr>
             <tr><td>6</td><td>Hardening and mobile preset</td><td>60 FPS desktop, 30 FPS mobile</td><td><span class="s">queued</span></td></tr>
             <tr><td>7</td><td>Content, NPC AI, missions</td><td>the world feels authored</td><td><span class="s">queued</span></td></tr>
             <tr><td>8</td><td>Networking and persistence</td><td>optional</td><td><span class="s">queued</span></td></tr>
