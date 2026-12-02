@@ -9,3 +9,4 @@ description = "Batch 7 — NPC behaviour trees, GOAP and world director. Stub."
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+wasm-bindgen = "0.2"
