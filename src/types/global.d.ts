@@ -24,6 +24,7 @@ declare global {
       physics: () => { x: number; y: number; z: number; grounded: boolean }
       reset: () => void
       stop: () => void
+      audio: () => { muted: boolean; bed: string | null; tension: number }
       parity: () => Promise<{
         ok: boolean
         reason?: string

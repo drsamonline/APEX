@@ -11,10 +11,12 @@ import type { QueryWorld } from './physics/query-world'
 import { TsCore } from './sim/ts-core'
 import { loadWasmCore } from './sim/wasm-core'
 import { runParityCheck } from './sim/parity'
-import { FIXED_DT, SX, SY, SZ, SVX, SVY, SVZ, STATE_LEN, type SimCore } from './sim/types'
+import { FIXED_DT, SX, SY, SZ, SVX, SVY, SVZ, SBITS, STATE_LEN, type SimCore } from './sim/types'
 import { Metrics } from './metrics/collector'
 import { TerrainStreamer } from './world/terrain'
 import { loadTerrainSource } from './world/terrain-source'
+import { Sfx } from './audio/sfx'
+import { AudioDirector } from './audio/director'
 import { setWasmBase } from './sim/wasm-module'
 
 /**
@@ -93,6 +95,13 @@ async function main(): Promise<void> {
   const metrics = new Metrics(16.67)
   const clock = new FixedStepClock(60)
 
+  // Audio needs a user gesture before it may start. Any key or click will do.
+  const sfx = new Sfx()
+  const audio = new AudioDirector(sfx)
+  const startAudio = (): void => audio.start()
+  window.addEventListener('keydown', startAudio, { once: true })
+  window.addEventListener('pointerdown', startAudio, { once: true })
+
   const stateBuf = new Float32Array(STATE_LEN)
   const targetPos = new THREE.Vector3()
   let firstSync = true
@@ -139,6 +148,10 @@ async function main(): Promise<void> {
 
   window.addEventListener('keydown', (e) => {
     if (e.code === 'KeyP') profiler.toggle()
+    if (e.code === 'KeyM') {
+      const muted = audio.toggle()
+      if (muted) sfx.setMuted(true)
+    }
     if (e.code === 'KeyR') {
       sim.reset()
       physics.reset()
@@ -197,6 +210,15 @@ async function main(): Promise<void> {
     query?.follow(px + originX, pz + originZ)
 
     sceneBundle.player.rotation.y = input.yaw
+
+    sim.read(stateBuf)
+    audio.update(
+      dt,
+      { x: px, y: sceneBundle.player.position.y, z: pz },
+      { x: stateBuf[SVX], y: stateBuf[SVY], z: stateBuf[SVZ] },
+      stateBuf[SBITS],
+      input.yaw
+    )
 
     rig.update(px, sceneBundle.player.position.y, pz, input.yaw, input.pitch, dt, query)
 
@@ -283,6 +305,7 @@ async function main(): Promise<void> {
     },
     stop: () => cancelAnimationFrame(raf),
     parity: () => runParityCheck(),
+    audio: () => ({ muted: sfx.muted, bed: audio.currentBed, tension: sfx.tension }),
     debug: { scene: sceneBundle.scene, renderer: bundle.renderer, physics, sim, streamer }
   }
 

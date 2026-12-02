@@ -72,7 +72,7 @@ page.on('console', (m) => logs.push(`[${m.type()}] ${m.text()}`))
 page.on('pageerror', (e) => logs.push(`[pageerror] ${e.message}`))
 page.on('requestfailed', (r) => logs.push(`[requestfailed] ${r.url()} ${r.failure()?.errorText}`))
 
-await page.goto(`http://127.0.0.1:${PORT}/`, { waitUntil: 'load', timeout: 60000 })
+await page.goto(`http://127.0.0.1:${PORT}/play.html`, { waitUntil: 'load', timeout: 60000 })
 
 // Wait for the boot overlay to clear.
 await page

@@ -6,7 +6,13 @@ export default defineConfig({
   build: {
     target: 'es2022',
     sourcemap: true,
-    chunkSizeWarningLimit: 2500
+    chunkSizeWarningLimit: 2500,
+    rollupOptions: {
+      input: {
+        landing: 'index.html',
+        play: 'play.html'
+      }
+    }
   },
   worker: { format: 'es' },
   server: { port: 5173, host: true }

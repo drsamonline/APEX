@@ -61,7 +61,7 @@ page.on('console', (m) => {
   if (m.type() === 'error') errors.push(m.text())
 })
 
-await page.goto(`http://127.0.0.1:${PORT}/`, { waitUntil: 'load' })
+await page.goto(`http://127.0.0.1:${PORT}/play.html`, { waitUntil: 'load' })
 await page.waitForFunction(() => Boolean(window.__APEX), { timeout: 60000 })
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))

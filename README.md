@@ -1,141 +1,156 @@
+<div align="center">
+
 # APEX
 
-A browser-based open-world superpower simulation built on Three.js (WebGPU + TSL), Rust/WASM and Rapier. **Batches 1 and 2 are playable: a streamed, procedurally generated world you can walk and fly across.**
+**An open-world superpower simulation that streams out of a single seed.**
 
-The target is not photorealism. It is systemic depth and responsiveness inside a 16.67 ms frame budget, on desktop and mobile, with no install.
+Terrain generated in Rust · physics in a worker · shaders written once in TSL and compiled to WGSL *and* GLSL · no install, no account, no server.
+
+<br />
+
+[![deploy](https://github.com/drsamonline/APEX/actions/workflows/deploy.yml/badge.svg)](https://github.com/drsamonline/APEX/actions/workflows/deploy.yml)
+[![ci](https://github.com/drsamonline/APEX/actions/workflows/ci.yml/badge.svg)](https://github.com/drsamonline/APEX/actions/workflows/ci.yml)
+[![license](https://img.shields.io/badge/licence-MIT-57e0c8)](LICENSE)
+[![runtime deps](https://img.shields.io/badge/runtime%20deps-2-informational)](package.json)
+[![rust tests](https://img.shields.io/badge/rust%20tests-17%20passing-brightgreen)](crates)
+[![webgpu](https://img.shields.io/badge/WebGPU-%2B%20WebGL2%20fallback-7b6cff)](docs/DECISIONS.md)
+[![batches](https://img.shields.io/badge/batches-1%E2%80%932%20playable-57e0c8)](docs/ROADMAP.md)
+
+<br />
+
+[**Play the build**](https://drsamonline.github.io/APEX/play.html) · [Landing page](https://drsamonline.github.io/APEX/) · [Blueprint](docs/BLUEPRINT.md) · [Metrics](docs/METRICS.md) · [Roadmap](docs/ROADMAP.md)
+
+</div>
+
+![APEX — streamed procedural terrain](docs/assets/game.png)
 
 ---
 
-## What runs today
+## What is actually running
 
-- **Fixed-timestep simulation.** 60 Hz sim, display-rate rendering, interpolation factor exposed. Simulation never reads a clock of its own.
-- **Dual simulation core.** Rust → WASM (`crates/apex-core`) with a TypeScript mirror that is behaviourally identical, so a clean clone runs with no Rust toolchain.
-- **Physics in a Web Worker.** Rapier kinematic character controller, one step per tick, page-owned clock, backpressure instead of queue growth.
-- **Renderer capability ladder.** WebGPU node renderer with reversed depth buffer → same node renderer forced onto WebGL2 → classic WebGLRenderer.
-- **TSL ground material.** One shader source, compiled to WGSL and GLSL. No raw WGSL or GLSL anywhere in the project.
-- **Profiler HUD.** FPS, frame time, main-thread CPU, sim tick cost, worker RTT, draw calls against budget, triangles, steps per frame.
-- **44 colliders, 7 draw calls.** Obstacle layout is generated once from a seed and consumed by both physics and rendering, so geometry can never disagree.
-- **Streamed terrain.** A quadtree of chunks around the player, built nearest-first against a 2.5 ms per-frame budget, with LOD, aprons over the seams, and analytic normals. Deterministic from a seed, so a chunk can be thrown away and regenerated identically.
-- **Terrain that is solid.** A Rapier heightfield follows the player in the worker; terrain and physics agree to within 0.34 m.
-- **Floating origin.** At 4 km the world rebases under the player, in the renderer and in every physics body, so f32 never has to represent a kilometre-scale position.
+| | |
+| :--- | :--- |
+| **One shader source** | Every material is TSL. The same code compiles to WGSL on WebGPU and GLSL on the WebGL2 fallback. No raw WGSL or GLSL anywhere in the repo. |
+| **Dual simulation core** | A deterministic Rust core compiled to WASM, mirrored in TypeScript so a clean clone runs without a toolchain, kept honest by a differential parity test (delta `5.95e-5` over 600 ticks). |
+| **Physics owns collision, not time** | Rapier runs in a worker. The page owns the clock and sends one step per 1/60 s. No `setInterval` anywhere. |
+| **Streamed terrain** | A quadtree of chunks around the player, doubling in size with distance, built nearest-first against a 2.5 ms per-frame budget with pooled buffers. |
+| **Terrain that is solid** | A Rapier heightfield follows the player in the worker. Renderer and physics agree to 0.11 m. |
+| **Floating origin** | At 4 km the world rebases under the player, in the renderer and in every physics body, so f32 never holds a kilometre-scale position. |
+| **Audio with no assets** | Every sound is synthesised with WebAudio: a master limiter, positional panning with occlusion, a breathing drone and ambient beds. Ported from [Hellgate](https://github.com/drsamonline/Hellgate). |
+| **The HUD is the arbiter** | Frame time, CPU, worker round-trip, draw calls against budget, chunk build cost. A feature that does not fit the budget does not ship. |
 
-Stubbed and ready for their batch: terrain streaming (2), instanced scatter (2), ability schema (4), atmosphere (5), NPC cognition (7), missions (7), networking (8).
+## Measured
 
----
+| Gate | Target | Measured | |
+| :--- | :--- | :--- | :--- |
+| Main-thread CPU | < 8 ms | **2.8 ms** p50 | pass |
+| Draw calls | < 100 | **10–24** | pass |
+| Terrain ↔ physics | < 1 m | **0.11 m** | pass |
+| Rust ↔ TypeScript parity | — | **5.95e-5** over 600 ticks | pass |
+| Chunk load | no frame > 20 ms | 2–8 ms typical, 42 ms worst | **unverified** |
+| 60 FPS desktop | 60 | software rasteriser only | **unverified** |
+
+Frame-rate gates are open, not passed: the build environment has no GPU, so Chromium runs on SwiftShader. Everything measurable without one is in [METRICS.md](docs/METRICS.md), including why the chunk gate cannot be closed here.
 
 ## Run it
 
 ```bash
 npm install
-npm run dev          # http://localhost:5173
+npm run dev          # http://localhost:5173/       landing
+                     # http://localhost:5173/play   the game
 ```
 
-Controls: **WASD** move · **Space** jump · **Shift** sprint · **F** flight · **C** descend · **drag** look · **P** profiler · **R** reset.
+**Controls** — `WASD` move · `Space` jump · `Shift` sprint · `F` flight · `C` descend · drag to look · `M` mute · `P` profiler · `R` reset.
 
 ### With the real WASM core
-
-The Rust crate is the production core; the TypeScript mirror is the fallback. To build it locally:
 
 ```bash
 rustup target add wasm32-unknown-unknown
 cargo install wasm-pack
 npm run build:wasm   # writes public/wasm/apex_core.js + .wasm
-npm run dev
 ```
 
-The HUD reports `sim core: wasm` once it loads. CI builds it on every deploy, so the published site always runs the Rust core.
+The HUD reports `sim core: wasm` and `terrain: wasm` once it loads. CI builds it on every deploy, so the published site always runs the Rust core.
 
 ### Verify
 
 ```bash
 npm run typecheck    # tsc --noEmit
 npm run build        # typecheck + vite build
-npm run test:rust    # cargo test: determinism, state shape, jump gating
+npm run test:rust    # cargo test: determinism, terrain continuity, wire format
 npm run smoke        # headless Chromium: boots the build, prints the metric report
 ```
-
-### Publishing
-
-`.github/workflows/deploy.yml` runs on every push to `main`: Rust tests, WASM build, typecheck, Vite build, then a Pages deploy. The published site always runs the **Rust** core, because CI builds it before bundling.
-
-Pages needs switching on once, by you: **Settings → Pages → Source: GitHub Actions**. The workflow token cannot create the site, so until that click happens the build goes green and the deploy step is skipped.
-
----
 
 ## Architecture
 
 ```
-index.html
+index.html            landing page
+play.html             the game
 src/
-  main.ts               boot order, frame loop, public debug surface
-  core/
-    clock.ts            fixed-step accumulator, spiral-of-death clamp
-    input.ts            key bitmask + pointer-lock look
-  sim/
-    types.ts            the ABI: input bits, state bits, state block layout
-    ts-core.ts          TypeScript mirror of the Rust core
-    wasm-core.ts        loader; returns null (never throws) when unbuilt
-    parity.ts           differential test, Rust vs TypeScript, same tape
-  physics/
-    physics.worker.ts   Rapier world + character controller, one step per tick
-    client.ts           page handle, in-flight cap, RTT tracking
-    query-world.ts      collider-only world for synchronous raycasts
-    constants.ts        capsule dimensions shared by both sides
-  render/
-    renderer.ts         capability ladder + per-frame draw-call reader
-    materials.ts        TSL ground material with a standard-material fallback
-    scene.ts            sky dome, ground, instanced obstacles, player
-    camera.ts           third-person rig, spring damping, collision pull-in
-    profiler.ts         the HUD
-  world/
-    rng.ts              xorshift32, matches the Rust generator
-    layout.ts           deterministic obstacle layout — one source of truth
-  metrics/collector.ts  ring buffers → p50/p95/max against the budget
+  main.ts             boot order, frame loop, public debug surface
+  audio/              WebAudio synthesis: sfx.ts, director.ts
+  core/               fixed-step clock, input bitmask
+  sim/                the ABI, the Rust core, the TS mirror, the parity test
+  physics/            Rapier worker, page client, query world, protocol
+  render/             renderer ladder, TSL materials, scene, camera, profiler
+  world/              heightmap mirror, terrain streamer, spawn search, layout
+  metrics/            ring buffers → p50/p95/max against the budget
 crates/
-  apex-core/            the simulation (Batch 1)
-  apex-terrain/         heightmap, erosion, biomes (Batch 2 stub)
-  apex-ai/              behaviour trees, GOAP, director (Batch 7 stub)
-  apex-net/             input frames, authoritative shard (Batch 8 stub)
+  apex-core/          simulation + terrain surface, compiled to one WASM binary
+  apex-terrain/       fBm, mountains, river valleys, biomes
+  apex-ai/            behaviour trees, GOAP, director (Batch 7 stub)
+  apex-net/           input frames, authoritative shard (Batch 8 stub)
 ```
 
 ### Three rules the code enforces
 
-1. **Shaders are TSL.** One source compiles to WGSL and GLSL. The WebGL2 fallback runs the same materials at lower budgets, not different ones.
-2. **The page owns time.** The worker steps only when the page says so, at 1/60 s. No `setInterval`, no internal accumulator.
-3. **One source of truth for geometry.** `world/layout.ts` feeds both Rapier colliders and rendered meshes. The player cannot collide with something that is not drawn.
+1. **Shaders are TSL.** One source, two backends.
+2. **The page owns time.** The worker steps only when told to.
+3. **One source of truth for geometry.** `world/layout.ts` and the terrain generator feed both Rapier and the renderer, so the player cannot collide with something that is not drawn.
 
-## Project documents
+## Documents
 
 | Document | What it holds |
 | :--- | :--- |
-| [docs/BLUEPRINT.md](docs/BLUEPRINT.md) | The architecture of record: stack, eight phases, parity ledger |
-| [docs/MASTER_PROMPT.md](docs/MASTER_PROMPT.md) | The command: core rules and the seven execution batches |
-| [docs/ROADMAP.md](docs/ROADMAP.md) | What ships when, batch by batch, with the metric that closes each |
-| [docs/PROGRESS.md](docs/PROGRESS.md) | Running log of what was built, measured and fixed |
-| [docs/METRICS.md](docs/METRICS.md) | The ledger, the method, and every measurement taken |
-| [docs/DECISIONS.md](docs/DECISIONS.md) | Where reality forced a change, and why |
-| [docs/ABI.md](docs/ABI.md) | Simulation ABI and worker protocol |
-| [docs/REPOS.md](docs/REPOS.md) | Every upstream repo, verified: licence, stars, verdict |
+| [BLUEPRINT.md](docs/BLUEPRINT.md) | The architecture of record: stack, eight phases, parity ledger |
+| [MASTER_PROMPT.md](docs/MASTER_PROMPT.md) | The command: core rules and the seven execution batches |
+| [ROADMAP.md](docs/ROADMAP.md) | What ships when, and the metric that closes each batch |
+| [PROGRESS.md](docs/PROGRESS.md) | Running log of what was built, measured and fixed |
+| [METRICS.md](docs/METRICS.md) | The ledger, the method, every measurement taken |
+| [DECISIONS.md](docs/DECISIONS.md) | Where reality forced a change, and why |
+| [ABI.md](docs/ABI.md) | Simulation ABI and worker protocol |
+| [REPOS.md](docs/REPOS.md) | Every upstream repo, verified: licence, stars, verdict |
 
----
+## Status
 
-## Batch 1 metrics
+| # | Batch | Metric that closes it | Status |
+| ---: | :--- | :--- | :--- |
+| 1 | Rendering spine, dual core, physics worker | CPU < 8 ms, draws < 100 | **done** |
+| 2 | Streamed terrain, LOD, floating origin | 60 FPS across biomes, no chunk > 20 ms | **mostly done** |
+| 3 | Character feel: slopes, flight, CCD | no step/render jitter | **next** |
+| 4 | Superpower VFX framework | 100K particles at 60 FPS | queued |
+| 5 | Atmosphere, ocean, post-processing | no single effect > 1 ms | queued |
+| 6 | Hardening and mobile preset | 60 FPS desktop, 30 FPS mobile | queued |
+| 7 | Content, NPC AI, missions | the world feels authored | queued |
+| 8 | Networking and persistence | optional | queued |
 
-Measured in headless Chromium with SwiftShader (software rasterisation), so frame rate is not representative of a real GPU. The numbers that do not depend on the GPU are the meaningful ones.
+## Support
 
-| Gate | Target | Measured | Status |
-| :--- | :--- | :--- | :--- |
-| Main-thread CPU | < 8 ms | 2.8 ms p50 with the WASM core | **pass** (software-rendered upper bound) |
-| Draw calls, desktop | < 100 | 16–24 with terrain | **pass** |
-| 60 FPS desktop | 60 | not measurable in software raster | **unverified** |
-| WASM core live in browser | — | `core: wasm`, parity delta 5.95e-5 | **verified** |
-| Chunk load | no frame > 20 ms | 2–8 ms typical, 42 ms worst | **unverified** — see METRICS |
-| Terrain/physics agreement | < 1 m | 0.03–0.34 m | **pass** |
+APEX is free, offline-capable, and has no account, no telemetry and no server. If it is useful to you, you can put something in the pot — it buys GPU time and coffee, in that order.
 
-Full ledger and the method: [docs/METRICS.md](docs/METRICS.md).
+<div align="center">
 
----
+[![GitHub Sponsors](https://img.shields.io/badge/GitHub-Sponsors-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/drsamonline)
+[![UPI](https://img.shields.io/badge/UPI-drsohilboi%40ybl-57e0c8?logo=googlepay&logoColor=white)](#support)
+
+**UPI** · `drsohilboi@ybl`
+
+</div>
+
+## Credits
+
+Built by [Dr Sohil Momin](https://github.com/drsamonline). Runtime dependencies: [three.js](https://github.com/mrdoob/three.js) (MIT) and [Rapier](https://github.com/dimforge/rapier.js) (Apache-2.0). The audio engine is ported from [Hellgate](https://github.com/drsamonline/Hellgate). Full attribution in [CREDITS.md](CREDITS.md).
 
 ## Licence
 
-MIT for this code. Bundled dependencies keep their own licences; asset sources are CC0. See [CREDITS.md](CREDITS.md).
+MIT — see [LICENSE](LICENSE).

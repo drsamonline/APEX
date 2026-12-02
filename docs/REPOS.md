@@ -53,4 +53,17 @@ The Blueprint asked for "our repos" as well. These were checked by metadata and 
 | `aethelgard-rpg-engine` | JS | Dependency-free engine architecture; useful contrast for the WASM boundary | 7 |
 | `retro-strike` | HTML | Custom software 3D renderer — a useful reference for what the frame budget actually buys | — |
 
-Nothing from these repos is copied into APEX. If you want one of them mined properly for code, say which and it becomes a Batch task with a licence check first.
+### Mined for code
+
+Each was cloned and read, not just listed. Only one piece survived the bar — does it solve a problem APEX actually has, in a way that is better than writing it fresh?
+
+| Repo | Read | Taken |
+| :--- | :--- | :--- |
+| `Hellgate` | `play/src/audio.js` (482 lines), `textures.js`, `hud.js` | **Adopted.** The WebAudio synthesiser became `src/audio/sfx.ts`. It solves a real problem — APEX had no audio and no asset budget — and the architecture (master limiter, occlusion path, beds, tension) is better than a from-scratch attempt would have been. |
+| `INDIA` | `assets/js/monument-engine.js` (1 930 lines) and the per-monument builders | **Not yet.** Excellent procedural geometry — arches, domes, jali screens — but it is Batch 7 material: there is nothing to build a city out of until there are missions to put in it. |
+| `neon-games` | `docs/index.html`, support block, UPI QR pattern | **Pattern adopted.** The landing page's support section follows the same shape: portrait-free, three handles, UPI id copyable on click. |
+| `aethelgard-rpg-engine` | `docs/`, badge SVGs, `SAVE-FORMAT.md` | **Badge pattern adopted** for the README and docs index. Save format is a Batch 8 concern. |
+| `retro-strike` | file layout, `assets/screenshots` | **No.** A custom software renderer is the opposite of what a WebGPU project needs. |
+| `dance-fight` | `docs/play/` single-file packaging | **No.** Nothing here that Vite does not already do better. |
+
+Nothing was copied without its licence permitting it: `Hellgate` and `INDIA` are MIT, and the port is recorded in [CREDITS.md](../CREDITS.md).

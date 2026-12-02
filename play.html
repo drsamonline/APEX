@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <title>APEX — play</title>
+    <meta name="description" content="Play the APEX build: streamed procedural terrain, physics in a worker, Rust simulation core." />
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <canvas id="viewport"></canvas>
+
+    <a class="home" href="./index.html" aria-label="Back to the APEX landing page">← APEX</a>
+
+    <div id="hud" class="hud" aria-live="off">
+      <div class="hud__row"><span class="k">backend</span><span class="v" id="m-backend">—</span></div>
+      <div class="hud__row"><span class="k">sim core</span><span class="v" id="m-core">—</span></div>
+      <div class="hud__row"><span class="k">fps</span><span class="v" id="m-fps">—</span></div>
+      <div class="hud__row"><span class="k">frame</span><span class="v" id="m-frame">—</span></div>
+      <div class="hud__row"><span class="k">cpu main</span><span class="v" id="m-cpu">—</span></div>
+      <div class="hud__row"><span class="k">sim tick</span><span class="v" id="m-sim">—</span></div>
+      <div class="hud__row"><span class="k">worker rtt</span><span class="v" id="m-worker">—</span></div>
+      <div class="hud__row"><span class="k">draw calls</span><span class="v" id="m-draws">—</span></div>
+      <div class="hud__row"><span class="k">triangles</span><span class="v" id="m-tris">—</span></div>
+      <div class="hud__row"><span class="k">sim steps</span><span class="v" id="m-steps">—</span></div>
+      <div class="hud__row"><span class="k">chunks</span><span class="v" id="m-chunks">—</span></div>
+      <div class="hud__row"><span class="k">chunk build</span><span class="v" id="m-chunkms">—</span></div>
+      <div class="hud__bar"><i id="m-bar"></i></div>
+    </div>
+
+    <div id="help" class="help">
+      <strong>WASD</strong> move · <strong>Space</strong> jump · <strong>Shift</strong> sprint · <strong>F</strong> flight · <strong>C</strong> descend · <strong>drag</strong> look · <strong>M</strong> mute · <strong>P</strong> profiler · <strong>R</strong> reset
+    </div>
+
+    <div id="boot" class="boot">
+      <div class="boot__inner">
+        <h1>APEX</h1>
+        <p id="boot-msg">booting renderer…</p>
+        <div class="boot__bar"><i id="boot-bar"></i></div>
+        <p class="boot__hint">click or press any key for sound</p>
+      </div>
+    </div>
+
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

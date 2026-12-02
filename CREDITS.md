@@ -18,9 +18,15 @@ Each is listed with its licence in [docs/REPOS.md](docs/REPOS.md). Nothing from 
 
 `@three.ez/instanced-mesh`, `AskAlice/threejs-worldgen`, `CK42BB/procedural-landscapes-threejs`, `SkyeShark/SeedThree`, `dgreenheck/ez-tree`, `SkyeShark/Eanpa-Sky`, `owenyuwono/poseidon`, `Spiri0/Threejs-WebGPU-IFFT-Ocean`, `Humpalumps/Ultra-Water`, `pmndrs/postprocessing`, `ToxSam/open-source-3D-assets`, `majidmanzarpour/vibe-coding-starter-pack-3d-multiplayer`.
 
+## Code ported from the author's own repositories
+
+| Source | Licence | What came across |
+| :--- | :--- | :--- |
+| [`drsamonline/Hellgate`](https://github.com/drsamonline/Hellgate) | MIT | The WebAudio synthesiser in `src/audio/sfx.ts` — master limiter, positional panning with occlusion, breathing drone, ambient beds, and the idea that the mix carries tension. Rewritten in TypeScript with a vocabulary of footsteps and flight instead of gunfire. |
+
 ## Assets
 
-No third-party art is currently bundled. The sky dome, ground grid, obstacles and player capsule are generated in code. When CC0 assets arrive in Batch 7, each source is credited here with its licence.
+No third-party art is bundled. The sky dome, terrain, obstacles, player capsule and every sound are generated in code. When CC0 assets arrive in Batch 7, each source is credited here with its licence.
 
 ## Deliberately not used
 
