@@ -99,6 +99,20 @@ Three defects were found by looking at the render, not by reading the code:
 - **The apron overflowed its buffer.** The skirt was allocated `4 × res` vertices but writes `4 × (res + 1)`; typed arrays drop out-of-range writes silently, so every chunk corner held garbage.
 - **The world was all snow.** The height field's median was 82 m and 19.5% of the world sat above the snow line. Retuned to a median of 12 m with 1.2% snow, and the spawn point is now chosen by searching outwards for flat, habitable ground instead of sampling the origin — which landed on a 154 m peak.
 
+## Batch 2 verification on the Rust core
+
+The CI-built module was pulled back down and loaded to confirm terrain generation runs in Rust, not the TypeScript mirror:
+
+| Check | Result |
+| :--- | :--- |
+| `terrainBackend` reported by the page | `wasm` |
+| Sim core | `wasm` |
+| Parity, 600-tick tape | delta `5.95e-5`, unchanged by the Batch 2 core edits |
+| Terrain/physics agreement | 0.11 m |
+| Draw calls with terrain | 12 p50, 16 max |
+| Triangles | 14.9K |
+| Rust tests in CI | 17 passing across the four crates |
+
 ## The full ledger
 
 | Phase | Metric | Status |
