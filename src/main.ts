@@ -472,6 +472,12 @@ async function main(): Promise<void> {
       defeated: npcs.knockedOut,
       dt
     })
+    // Keep people near the player. A fixed population around the spawn leaves
+    // an empty world three kilometres out.
+    if (npcs.distanceFromCentre(px + originX, pz + originZ) > 220) {
+      npcs.relocate(px + originX, pz + originZ)
+    }
+
     // Point the beacon at the active objective, in world coordinates.
     const objective = missions.objective({ x: px + originX, z: pz + originZ })
     if (objective && objective.x !== null && objective.z !== null) {

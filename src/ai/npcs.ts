@@ -40,6 +40,11 @@ interface Npc extends NpcView {
 
 const COLOURS = [0xc98f68, 0x7d8fa6, 0xa87f95, 0x6f9b7d]
 
+/** Anything below this is water, and people do not walk into the sea. */
+const SHORE = 0.4
+/** Slope a person can walk up, rise over run. */
+const MAX_SLOPE = 1.1
+
 export class NpcManager {
   readonly mesh: THREE.InstancedMesh
   readonly npcs: Npc[] = []
@@ -50,12 +55,26 @@ export class NpcManager {
   private position = new THREE.Vector3()
   private scale = new THREE.Vector3(1, 1, 1)
   private noise = 0
+  /** Slope at a point, from finite differences on the height function. */
+  private slopeAt(x: number, z: number): number {
+    const d = 2.5
+    const hx = this.groundY(x + d, z) - this.groundY(x - d, z)
+    const hz = this.groundY(x, z + d) - this.groundY(x, z - d)
+    return Math.hypot(hx, hz) / (2 * d)
+  }
+
+  /** Can a person stand here? */
+  private walkable(x: number, z: number): boolean {
+    if (this.groundY(x, z) < SHORE) return false
+    return this.slopeAt(x, z) < MAX_SLOPE
+  }
   private colour = new THREE.Color()
   /** Called when a standing NPC lands a hit on the player. */
   onAttack: ((damage: number) => void) | null = null
   /** Called when an NPC goes down, with how many are down right now. */
   onDown: ((downed: number) => void) | null = null
   private downed = 0
+  private centre = { x: 0, z: 0 }
 
   constructor(count: number, groundY: (x: number, z: number) => number, centre: { x: number; z: number }) {
     this.groundY = groundY
@@ -209,9 +228,32 @@ export class NpcManager {
       while (delta < -Math.PI) delta += Math.PI * 2
       npc.heading += delta * Math.min(1, dt * 4)
 
-      npc.x += Math.sin(npc.heading) * speed * dt + npc.vx * dt
-      npc.z += Math.cos(npc.heading) * speed * dt + npc.vz * dt
-      npc.y = this.groundY(npc.x, npc.z)
+      // --- terrain-aware movement -------------------------------------
+      // People do not walk into the sea or up a cliff. The candidate position
+      // is tested before it is taken; if it fails, the NPC turns away and tries
+      // again rather than sliding along an invisible wall.
+      const stepX = Math.sin(npc.heading) * speed * dt + npc.vx * dt
+      const stepZ = Math.cos(npc.heading) * speed * dt + npc.vz * dt
+      const tryX = npc.x + stepX
+      const tryZ = npc.z + stepZ
+
+      if (this.walkable(tryX, tryZ)) {
+        npc.x = tryX
+        npc.z = tryZ
+      } else if (this.walkable(npc.x + stepX, npc.z)) {
+        npc.x += stepX
+      } else if (this.walkable(npc.x, npc.z + stepZ)) {
+        npc.z += stepZ
+      } else {
+        // Blocked on every axis: turn away and lose the step. Alternating the
+        // turn keeps a crowd from all pivoting the same way into a corner.
+        npc.heading += (i % 2 === 0 ? 1 : -1) * dt * 2.4
+        npc.vx *= 0.5
+        npc.vz *= 0.5
+      }
+
+      // Never below the waterline, even when thrown there.
+      npc.y = Math.max(this.groundY(npc.x, npc.z), SHORE)
 
       // Retaliation: close enough and alert enough means it swings.
       npc.attackCooldown = Math.max(0, npc.attackCooldown - dt)
@@ -224,6 +266,10 @@ export class NpcManager {
       const damping = Math.exp(-dt * 3.2)
       npc.vx *= damping
       npc.vz *= damping
+
+      // Uphill is slower, downhill is not faster: a slope costs, it does not pay.
+      const gradient = this.slopeAt(npc.x, npc.z)
+      if (gradient > 0.25) speed *= Math.max(0.35, 1 - gradient * 0.55)
 
       // A walk cycle, so a moving figure bobs instead of gliding.
       npc.gait += dt * (2.4 + speed * 1.6)
@@ -247,6 +293,47 @@ export class NpcManager {
     else this.colour.setHex(COLOURS[index % COLOURS.length])
     this.mesh.setColorAt(index, this.colour)
     if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true
+  }
+
+  /**
+   * Move the whole crowd around a point.
+   *
+   * The population is fixed at construction, so a player who walks three
+   * kilometres finds an empty world. Re-homing keeps people near the player
+   * without simulating a population that is not on screen.
+   */
+  relocate(centreX: number, centreZ: number): number {
+    let placed = 0
+    for (const npc of this.npcs) {
+      for (let attempt = 0; attempt < 24; attempt++) {
+        const a = Math.random() * Math.PI * 2
+        const r = 9 + Math.random() * 30
+        const x = centreX + Math.cos(a) * r
+        const z = centreZ + Math.sin(a) * r
+        if (!this.walkable(x, z)) continue
+
+        npc.x = x
+        npc.z = z
+        npc.homeX = x
+        npc.homeZ = z
+        npc.y = this.groundY(x, z)
+        npc.vx = 0
+        npc.vz = 0
+        npc.brain.alert = 0
+        npc.downTimer = 0
+        npc.hp = 100
+        placed++
+        break
+      }
+    }
+    this.centre.x = centreX
+    this.centre.z = centreZ
+    return placed
+  }
+
+  /** Distance from the crowd's centre to a point. */
+  distanceFromCentre(x: number, z: number): number {
+    return Math.hypot(x - this.centre.x, z - this.centre.z)
   }
 
   get count(): number {

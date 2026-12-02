@@ -4,6 +4,20 @@ A running record of what was built, what was measured, and what was learned. New
 
 ---
 
+## 2026-12-03 — The crowd uses the terrain
+
+**Built.**
+
+- NPCs test the ground before they take a step: below the shoreline or steeper than 1.1 rise-over-run is refused, with an axis-by-axis retry before they turn away. Uphill costs speed; downhill does not pay it back.
+- Nobody sinks below the waterline, even when a blast throws them there.
+- The crowd re-homes when the player travels more than 220 m from its centre, so a player three kilometres out does not find an empty world.
+
+**Why.** The population was fixed at construction around the spawn point and walked through water and up cliffs at the same speed. Both were invisible until you went somewhere.
+
+**Measured.** Player dropped at a shoreline: 8 NPCs re-homed around them, **0 below the waterline**, all standing at 2.1–2.5 m on walkable ground. No page errors.
+
+---
+
 ## 2026-12-03 — A marker in the world
 
 **Built.** The active objective now has a beacon: a column of light at the marker with a turning ring at its base, both additive and depth-write-free so it reads through foliage without occluding anything. It fades out as the player arrives, so it does not wash the screen at the moment they reach it.
@@ -187,6 +201,20 @@ The convention is now written down in DECISIONS D15: the figure faces -Z, the ca
 **Measured.** Lead 0.72 m at 60 ms · residual 2.5 × 10⁻⁷ m mean, 4.8 × 10⁻⁷ m max over 10 snapshots and 65 inputs.
 
 **Not built.** A hosted shard and delta world sync. The transport is an interface with one implementation; a WebSocket is one more class.
+
+---
+
+## 2026-12-03 — The crowd uses the terrain
+
+**Built.**
+
+- NPCs test the ground before they take a step: below the shoreline or steeper than 1.1 rise-over-run is refused, with an axis-by-axis retry before they turn away. Uphill costs speed; downhill does not pay it back.
+- Nobody sinks below the waterline, even when a blast throws them there.
+- The crowd re-homes when the player travels more than 220 m from its centre, so a player three kilometres out does not find an empty world.
+
+**Why.** The population was fixed at construction around the spawn point and walked through water and up cliffs at the same speed. Both were invisible until you went somewhere.
+
+**Measured.** Player dropped at a shoreline: 8 NPCs re-homed around them, **0 below the waterline**, all standing at 2.1–2.5 m on walkable ground. No page errors.
 
 ---
 

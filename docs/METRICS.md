@@ -308,6 +308,16 @@ The cost is one extra render pass over the casters, and it buys the depth cue th
 | Occlusion | behind terrain is duller | `occludeTest` casts through the query world | **pass** |
 | Cost | — | one raycast per positional sound, not per frame | **pass** |
 
+## NPC navigation
+
+| Gate | Target | Measured | Status |
+| :--- | :--- | :--- | :--- |
+| Stays out of water | no NPC below the shoreline | 8 of 8 above, at a shoreline drop | **pass** |
+| Refuses cliffs | slope limit | 1.1 rise-over-run, axis retry before turning | **pass** |
+| Slope costs speed | uphill slower | speed × (1 − gradient × 0.55), floored at 0.35 | **pass** |
+| Population follows the player | not a fixed island | re-homes beyond 220 m from the crowd centre | **pass** |
+| Cost | — | 2 height samples + 4 slope samples per NPC per tick | acceptable |
+
 ## The full ledger
 
 | Phase | Metric | Status |
