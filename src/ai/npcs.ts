@@ -24,6 +24,11 @@ interface Npc extends NpcView {
   speed: number
   homeX: number
   homeZ: number
+  /** Knockback, metres per second. Decays; the brain does not control it. */
+  vx: number
+  vz: number
+  /** Walk cycle phase, so the figure bobs instead of gliding. */
+  gait: number
 }
 
 const COLOURS = [0xc98f68, 0x7d8fa6, 0xa87f95, 0x6f9b7d]
@@ -62,7 +67,10 @@ export class NpcManager {
         brain: new Brain(0x51f0 + i * 7919),
         speed: 1.6 + Math.random() * 0.8,
         homeX: x,
-        homeZ: z
+        homeZ: z,
+        vx: 0,
+        vz: 0,
+        gait: Math.random() * Math.PI * 2
       })
       colour.setHex(COLOURS[i % COLOURS.length])
       this.mesh.setColorAt(i, colour)
@@ -73,6 +81,36 @@ export class NpcManager {
   /** Called by the power runtime so a cast is heard. */
   makeNoise(amount = 1): void {
     this.noise = Math.min(1, this.noise + amount)
+  }
+
+  /**
+   * A power landed. Everyone inside the radius is thrown outward and everyone
+   * who survives it is now very interested in the player.
+   *
+   * Without this, casting a shockwave moved crates and left the crowd standing
+   * in it — the powers were weather, not weapons.
+   */
+  applyBlast(x: number, y: number, z: number, radius: number, strength: number): number {
+    let hit = 0
+    for (const npc of this.npcs) {
+      const dx = npc.x - x
+      const dz = npc.z - z
+      const dy = npc.y - y
+      const distance = Math.hypot(dx, dy, dz)
+      if (distance > radius) continue
+
+      hit++
+      const falloff = 1 - distance / radius
+      const push = (strength / 420) * falloff
+      const len = Math.hypot(dx, dz) || 1
+      npc.vx += (dx / len) * push
+      npc.vz += (dz / len) * push
+
+      // A blast is the loudest thing in the world.
+      npc.brain.alert = 1
+      this.noise = 1
+    }
+    return hit
   }
 
   update(dt: number, player: { x: number; y: number; z: number }, playerSpeed: number): void {
@@ -106,13 +144,22 @@ export class NpcManager {
       while (delta < -Math.PI) delta += Math.PI * 2
       npc.heading += delta * Math.min(1, dt * 4)
 
-      npc.x += Math.sin(npc.heading) * speed * dt
-      npc.z += Math.cos(npc.heading) * speed * dt
+      npc.x += Math.sin(npc.heading) * speed * dt + npc.vx * dt
+      npc.z += Math.cos(npc.heading) * speed * dt + npc.vz * dt
       npc.y = this.groundY(npc.x, npc.z)
+
+      // Knockback decays; it is a push, not a permanent velocity.
+      const damping = Math.exp(-dt * 3.2)
+      npc.vx *= damping
+      npc.vz *= damping
+
+      // A walk cycle, so a moving figure bobs instead of gliding.
+      npc.gait += dt * (2.4 + speed * 1.6)
+      const bob = speed > 0.1 ? Math.abs(Math.sin(npc.gait)) * 0.06 : 0
 
       this.euler.set(0, npc.heading, 0, 'YXZ')
       this.quat.setFromEuler(this.euler)
-      this.position.set(npc.x, npc.y, npc.z)
+      this.position.set(npc.x, npc.y + bob, npc.z)
       this.matrix.compose(this.position, this.quat, this.scale)
       this.mesh.setMatrixAt(i, this.matrix)
     }

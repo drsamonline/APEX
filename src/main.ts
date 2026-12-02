@@ -205,6 +205,9 @@ async function main(): Promise<void> {
   const sfx = new Sfx()
   const audio = new AudioDirector(sfx)
   const powers = new PowerRuntime(particles, physics, sfx, profile.particlesPerCast)
+  powers.onBlast = (x, y, z, radius, strength) => {
+    npcs.applyBlast(x, y, z, radius, strength)
+  }
   const startAudio = (): void => audio.start()
   window.addEventListener('keydown', startAudio, { once: true })
   window.addEventListener('pointerdown', startAudio, { once: true })

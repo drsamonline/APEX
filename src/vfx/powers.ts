@@ -44,6 +44,8 @@ export class PowerRuntime {
   private physics: PhysicsClient
   private sfx: Sfx
   private maxPerCast: number
+  /** Installed by the game so a cast reaches the crowd, not just the crates. */
+  onBlast: ((x: number, y: number, z: number, radius: number, strength: number) => void) | null = null
 
   constructor(particles: ParticleSystem | null, physics: PhysicsClient, sfx: Sfx, maxPerCast = 24_000) {
     this.particles = particles
@@ -111,6 +113,7 @@ export class PowerRuntime {
       up: ability.statusEffect === 'shock' ? 0.85 : 0.35
     })
 
+    this.onBlast?.(impact.x, impact.y, impact.z, Math.max(2.5, ability.radius), ability.impulse)
     this.emit(ability, impact, direction)
     this.sfx.play('boost', null, { gain: 0.8 + ability.visual.intensity * 0.05 })
     return { ability }
