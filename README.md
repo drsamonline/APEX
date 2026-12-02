@@ -101,7 +101,18 @@ crates/
 2. **The page owns time.** The worker steps only when the page says so, at 1/60 s. No `setInterval`, no internal accumulator.
 3. **One source of truth for geometry.** `world/layout.ts` feeds both Rapier colliders and rendered meshes. The player cannot collide with something that is not drawn.
 
-Details: [docs/DECISIONS.md](docs/DECISIONS.md) · [docs/ABI.md](docs/ABI.md) · [docs/METRICS.md](docs/METRICS.md) · [docs/REPOS.md](docs/REPOS.md) · [docs/BLUEPRINT.md](docs/BLUEPRINT.md)
+## Project documents
+
+| Document | What it holds |
+| :--- | :--- |
+| [docs/BLUEPRINT.md](docs/BLUEPRINT.md) | The architecture of record: stack, eight phases, parity ledger |
+| [docs/MASTER_PROMPT.md](docs/MASTER_PROMPT.md) | The command: core rules and the seven execution batches |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | What ships when, batch by batch, with the metric that closes each |
+| [docs/PROGRESS.md](docs/PROGRESS.md) | Running log of what was built, measured and fixed |
+| [docs/METRICS.md](docs/METRICS.md) | The ledger, the method, and every measurement taken |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | Where reality forced a change, and why |
+| [docs/ABI.md](docs/ABI.md) | Simulation ABI and worker protocol |
+| [docs/REPOS.md](docs/REPOS.md) | Every upstream repo, verified: licence, stars, verdict |
 
 ---
 
