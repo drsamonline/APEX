@@ -4,6 +4,22 @@ A running record of what was built, what was measured, and what was learned. New
 
 ---
 
+## 2026-12-02 — Batch 6, hardening
+
+**Built.**
+
+- Three quality profiles as a table every system reads, not `isMobile` branches: pixel ratio, terrain view distance, chunk resolution, particle capacity, per-cast ceiling, bloom, weather scale, draw-call budget.
+- Auto-detection from pointer type, viewport, device memory and core count, with a saved override on `L`.
+- Touch controls: an analogue stick under the left thumb and a drag surface on the right, both feeding the same input bitmask the keyboard feeds.
+- `EffectTimings`: per-subsystem stopwatch with an exponential average, surfaced in the HUD as the single worst effect.
+- Boot timer, reported in the HUD and over `__APEX.bootMs()`.
+
+**Measured.** Mobile emulation: low preset auto-selected, 17 draw calls against a 50 budget, 11.1 s cold start, every effect under 1 ms.
+
+**Fixed.** Sky cost 1.12 ms → 0.27 ms: `scene.background` was replaced every frame instead of mutated.
+
+---
+
 ## 2026-12-02 — Batch 5, atmosphere
 
 **Built.**

@@ -29,6 +29,9 @@ export interface ProfilerSample {
   maxEnergy: number
   particles: number
   phase: string
+  quality: string
+  bootMs: number
+  fxWorst: { name: string; ms: number }
 }
 
 export class Profiler {
@@ -58,7 +61,10 @@ export class Profiler {
       power: get('m-power'),
       energy: get('m-energy'),
       particles: get('m-particles'),
-      phase: get('m-phase')
+      phase: get('m-phase'),
+      quality: get('m-quality'),
+      boot: get('m-boot'),
+      fx: get('m-fx')
     }
     this.bar = get('m-bar')
   }
@@ -93,6 +99,13 @@ export class Profiler {
     this.set('energy', `${Math.round(sample.energy)} / ${sample.maxEnergy}`, sample.energy > 20 ? 'ok' : 'warn')
     this.set('particles', formatCount(sample.particles))
     this.set('phase', sample.phase)
+    this.set('quality', sample.quality, 'ok')
+    this.set('boot', `${(sample.bootMs / 1000).toFixed(1)} s`, sample.bootMs < 15000 ? 'ok' : 'warn')
+    this.set(
+      'fx',
+      `${sample.fxWorst.name} ${sample.fxWorst.ms.toFixed(2)} ms`,
+      sample.fxWorst.ms <= 1 ? 'ok' : sample.fxWorst.ms <= 3 ? 'warn' : 'bad'
+    )
 
     if (this.bar) {
       const ratio = Math.min(1, sample.frameMs / 16.67)

@@ -6,6 +6,11 @@ declare global {
       backend: string
       core: string
       adapter: string
+      quality: string
+      qualityInfo: () => { quality: string; source: string; profile: unknown }
+      effects: () => { worst: { name: string; ms: number }; total: number; all: { name: string; ms: number }[] }
+      bootMs: () => number
+      setQuality: (quality: string) => { saved: string; profiles: string[] }
       terrainBackend: string
       terrainMaterial: string
       groundMaterialError: string | null

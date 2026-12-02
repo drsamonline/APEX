@@ -12,6 +12,9 @@ export class InputState {
   private pressedThisTick = 0
   private held = 0
   private keys = new Set<string>()
+  /** -1..1 from the on-screen stick; zero on desktop. */
+  private touchX = 0
+  private touchY = 0
   private pointerLocked = false
   readonly element: HTMLElement
 
@@ -68,8 +71,29 @@ export class InputState {
       const bit = keyToBit(code)
       if (bit) mask |= bit
     }
+    // The stick is analogue; the simulation takes a bitmask, so anything past a
+    // dead zone becomes the digital direction. Analogue speed arrives with the
+    // analog move vector in Batch 7.
+    if (this.touchY > 0.35) mask |= INPUT.FORWARD
+    if (this.touchY < -0.35) mask |= INPUT.BACK
+    if (this.touchX > 0.35) mask |= INPUT.RIGHT
+    if (this.touchX < -0.35) mask |= INPUT.LEFT
     this.held = mask
     return mask | this.pressedThisTick
+  }
+
+  /** Called by the on-screen stick. x is right, y is forward. */
+  setTouchMove(x: number, y: number): void {
+    this.touchX = x
+    this.touchY = y
+  }
+
+  /** Called by the touch look surface, in screen pixels. */
+  touchLook(dx: number, dy: number): void {
+    this.yaw -= dx * 0.005
+    this.pitch -= dy * 0.004
+    const limit = Math.PI / 2 - 0.05
+    this.pitch = Math.max(-limit, Math.min(limit, this.pitch))
   }
 
   /** Clear one-shot bits — call after the sim has consumed a tick. */

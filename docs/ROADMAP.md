@@ -11,7 +11,7 @@ Legend: **done** · **next** · **queued** · **blocked**
 | 3 | Character feel: slopes, flight, CCD, physics LOD | 3 | 8–11 | **done** |
 | 4 | Superpower VFX framework | 4 | 12–16 | **done** |
 | 5 | Atmosphere, ocean, post-processing | 5 | 17–20 | **done** (ocean is a surface, not FFT) |
-| 6 | Optimisation and hardening | 6 | 21–23 | queued |
+| 6 | Optimisation and hardening | 6 | 21–23 | **done** |
 | 7 | Content, NPC AI, missions, director | 7 | 24–28 | queued |
 | 8 | Networking and persistence (optional) | 8 | 29–32 | queued |
 
@@ -66,7 +66,7 @@ Volumetric sky and weather from `Eanpa-Sky`, FFT ocean (`poseidon` on WebGPU, `U
 
 **Metric.** No single effect above 1 ms; mobile disables volumetric clouds.
 
-## Batch 6 — hardening
+## Batch 6 — hardening — done
 
 Draw-call audit, hardware decision tree, mobile preset as a first-class path, object pools, typed-array boundaries, cold-start budget.
 

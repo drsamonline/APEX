@@ -39,6 +39,7 @@ Terrain generated in Rust · physics in a worker · shaders written once in TSL 
 | **Floating origin** | At 4 km the world rebases under the player, in the renderer and in every physics body, so f32 never holds a kilometre-scale position. |
 | **Save that cannot corrupt** | Versioned localStorage, every field coerced, an unreadable blob starts a new game instead of a white screen. Ported from [eldervale](https://github.com/drsamonline/eldervale). |
 | **A character, not a capsule** | A figure built from primitives at boot with a seven-state animation machine, coyote time, jump buffering and a lean into the run. Five draw calls, no model, no texture. |
+| **Three quality profiles** | Pixel ratio, view distance, chunk resolution, particle capacity, bloom and weather scale in one table every system reads. Auto-detected, overridable, saved. Touch controls on the low path. |
 | **Weather that costs nothing** | Five presets driving fog, wind, lightning and rain — rain drawn by the same stateless pool, spawned at the terrain height under each drop. A single 0..1 clock drives the whole day/night cycle. |
 | **100K particles, no CPU** | A stateless pool integrated in the vertex shader: origin, velocity, birth, lifetime. Five powers cast through one path, each landing a radial impulse in the physics worker. |
 | **Physics that sleeps** | 48 dynamic crates with a 55 m activation radius: woken near the player, slept outside it. Step/render jitter is measured at 1.45 mm. |
@@ -138,7 +139,7 @@ crates/
 | 4 | Superpower VFX framework | 100K particles at 60 FPS | **next** |
 | 5 | Atmosphere, ocean, post-processing | no single effect > 1 ms | **next** |
 | 6 | Hardening and mobile preset | 60 FPS desktop, 30 FPS mobile | **next** |
-| 7 | Content, NPC AI, missions | the world feels authored | queued |
+| 7 | Content, NPC AI, missions | the world feels authored | **next** |
 | 8 | Networking and persistence | optional | queued |
 
 ## Support

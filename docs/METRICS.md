@@ -157,6 +157,22 @@ The pool holds a hundred thousand particles and integrates every one of them in 
 
 The Blueprint asks for an FFT ocean. This is a flat plane with an animated TSL surface — one draw call, no geometry cost. It gives the world sea level, a horizon and moving light; it does not give it waves you can sail. `poseidon` and `Ultra-Water` remain queued, and the seam is one function.
 
+## Batch 6 gates
+
+| Gate | Target | Measured | Status |
+| :--- | :--- | :--- | :--- |
+| Draw calls, desktop | < 100 | 25–29 with bloom and weather | **pass** |
+| Draw calls, mobile | < 50 | **17** on the low preset | **pass** |
+| Cold start, mobile | < 15 s | **11.1 s** under phone emulation, software rasterised | **pass, caveated** |
+| No single effect > 1 ms | 1 ms | sky 0.27 · weather 0.19 · water 0.00 · particles 0.07 · powers 0.06 | **pass** |
+| 60 FPS desktop / 30 FPS mobile | 60 / 30 | not measurable here | **unverified** |
+
+### The per-effect numbers are now real
+
+Batch 5 could not answer "no single effect above 1 ms" because there was no way to attribute cost. `EffectTimings` wraps each subsystem's update and keeps an exponential average, so the HUD names the expensive thing instead of implying the frame is uniformly slow.
+
+That measurement immediately found a bug: the sky pass cost **1.12 ms** on mobile because `scene.background` was being *replaced* with a new `Color` every frame, forcing the renderer to re-resolve its clear colour. Mutating the existing colour instead dropped it to **0.27 ms**.
+
 ## The full ledger
 
 | Phase | Metric | Status |

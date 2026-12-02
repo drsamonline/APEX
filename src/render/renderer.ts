@@ -60,7 +60,17 @@ export const QUALITY = {
   webgl2: { pixelRatioCap: 1.5, maxDrawCalls: 50 }
 } as const
 
-export async function createRenderer(canvas: HTMLCanvasElement): Promise<RendererBundle> {
+export interface RendererOptions {
+  antialias?: boolean
+  pixelRatioCap?: number
+}
+
+export async function createRenderer(
+  canvas: HTMLCanvasElement,
+  options: RendererOptions = {}
+): Promise<RendererBundle> {
+  const antialias = options.antialias ?? true
+  const pixelRatioCap = options.pixelRatioCap ?? 2
   const t0 = performance.now()
   const dpr = Math.min(window.devicePixelRatio || 1, 2)
 
@@ -71,14 +81,14 @@ export async function createRenderer(canvas: HTMLCanvasElement): Promise<Rendere
       const { WebGPURenderer } = await import('three/webgpu')
       const renderer = new WebGPURenderer({
         canvas,
-        antialias: true,
+        antialias,
         alpha: false,
         reversedDepthBuffer: true,
         powerPreference: 'high-performance'
       })
       await renderer.init()
       configure(renderer)
-      renderer.setPixelRatio(Math.min(dpr, QUALITY.webgpu.pixelRatioCap))
+      renderer.setPixelRatio(Math.min(dpr, pixelRatioCap))
       return {
         renderer: renderer as unknown as ApexRenderer,
         backend: 'webgpu',
@@ -95,13 +105,13 @@ export async function createRenderer(canvas: HTMLCanvasElement): Promise<Rendere
     const { WebGPURenderer } = await import('three/webgpu')
     const renderer = new WebGPURenderer({
       canvas,
-      antialias: true,
+      antialias,
       alpha: false,
       forceWebGL: true
     })
     await renderer.init()
     configure(renderer)
-    renderer.setPixelRatio(Math.min(dpr, QUALITY['webgl2-tsl'].pixelRatioCap))
+    renderer.setPixelRatio(Math.min(dpr, pixelRatioCap))
     return {
       renderer: renderer as unknown as ApexRenderer,
       backend: 'webgl2-tsl',
@@ -115,12 +125,12 @@ export async function createRenderer(canvas: HTMLCanvasElement): Promise<Rendere
 
   const renderer = new THREE.WebGLRenderer({
     canvas,
-    antialias: true,
+    antialias,
     alpha: false,
     powerPreference: 'high-performance'
   })
   configure(renderer)
-  renderer.setPixelRatio(Math.min(dpr, QUALITY.webgl2.pixelRatioCap))
+  renderer.setPixelRatio(Math.min(dpr, pixelRatioCap))
   return {
     renderer: renderer as unknown as ApexRenderer,
     backend: 'webgl2',

@@ -77,7 +77,11 @@ export class DayNight {
     else if (t < 0.78) this.colour.copy(DAY).lerp(DUSK, (t - 0.65) / 0.13)
     else this.colour.copy(DUSK).lerp(NIGHT, (t - 0.78) / 0.22)
 
-    scene.background = this.colour
+    // Mutate the existing colour rather than assigning a new one: replacing
+    // `scene.background` every frame makes the renderer re-resolve the clear
+    // colour, and this runs at 60 Hz.
+    if (scene.background instanceof THREE.Color) scene.background.copy(this.colour)
+    else scene.background = this.colour.clone()
     if (scene.fog instanceof THREE.Fog) scene.fog.color.copy(this.colour)
     const skyMaterial = sky.material as THREE.MeshBasicMaterial
     // The dome carries its own gradient; this only tints it, so night is dark

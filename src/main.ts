@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import { FixedStepClock } from './core/clock'
 import { InputState } from './core/input'
-import { createRenderer, readRenderInfo, QUALITY } from './render/renderer'
+import { createTouchControls, prefersTouch } from './core/touch'
+import { createRenderer, readRenderInfo } from './render/renderer'
 import { buildScene } from './render/scene'
 import { createTerrainMaterial, setUnlitTerrain } from './render/materials'
 import { CameraRig } from './render/camera'
@@ -14,6 +15,8 @@ import { runParityCheck } from './sim/parity'
 import { FIXED_DT, SX, SY, SZ, SVX, SVY, SVZ, SBITS, STATE, STATE_LEN, type SimCore } from './sim/types'
 import { Metrics } from './metrics/collector'
 import { JitterMeter } from './metrics/jitter'
+import { EffectTimings } from './metrics/effects'
+import { resolveQuality, writeQualityOverride, PROFILES, type Quality } from './core/quality'
 import { TerrainStreamer } from './world/terrain'
 import { loadTerrainSource } from './world/terrain-source'
 import { findSpawn } from './world/spawn'
@@ -50,11 +53,24 @@ function progress(fraction: number, message: string): void {
   bootMsg.textContent = message
 }
 
+let toastTimer = 0
+function toast(message: string): void {
+  const el = document.getElementById('toast')
+  if (!el) return
+  el.textContent = message
+  el.hidden = false
+  window.clearTimeout(toastTimer)
+  toastTimer = window.setTimeout(() => {
+    el.hidden = true
+  }, 2200)
+}
+
 function fail(message: string): void {
   bootMsg.textContent = message
   bootMsg.style.color = '#ff6b6b'
 }
 
+const BOOT_START = performance.now()
 const params = new URLSearchParams(location.search)
 const benchMode = params.has('bench')
 const benchDuration = Number(params.get('benchMs') ?? 12000)
@@ -62,14 +78,23 @@ const benchDuration = Number(params.get('benchMs') ?? 12000)
 async function main(): Promise<void> {
   setWasmBase(document.baseURI)
   setUnlitTerrain(params.has('unlit'))
-  progress(0.08, 'probing renderer…')
-  const bundle = await createRenderer(canvas)
-  const budget = QUALITY[bundle.backend].maxDrawCalls
+  const { quality, profile, source: qualitySource } = resolveQuality()
+  progress(0.08, `probing renderer (${quality})…`)
+  const bundle = await createRenderer(canvas, {
+    antialias: profile.antialias,
+    pixelRatioCap: profile.pixelRatioCap
+  })
+  const budget = profile.drawCallBudget
 
   progress(0.24, 'loading terrain generator')
   const terrainSource = await loadTerrainSource()
   const terrainMaterial = await createTerrainMaterial(bundle.nodeBased)
-  const streamer = new TerrainStreamer(terrainSource, terrainMaterial.material, { seed: SEED })
+  const streamer = new TerrainStreamer(terrainSource, terrainMaterial.material, {
+    seed: SEED,
+    viewDistance: profile.terrainViewDistance,
+    chunkRes: profile.terrainChunkRes,
+    buildBudgetMs: profile.terrainBuildBudgetMs
+  })
 
   progress(0.4, `${bundle.backend} — building scene`)
   const groundY = (x: number, z: number): number => terrainSource.height(SEED, x, z)
@@ -122,7 +147,7 @@ async function main(): Promise<void> {
   if (bundle.nodeBased) {
     const [webgpu, tsl] = await Promise.all([import('three/webgpu'), import('three/tsl')])
     primeParticleModules(webgpu as unknown as Record<string, any>, tsl as unknown as Record<string, any>)
-    particles = new ParticleSystem(100_000)
+    particles = new ParticleSystem(profile.particles)
     sceneBundle.scene.add(particles.points)
   }
 
@@ -130,17 +155,22 @@ async function main(): Promise<void> {
 
   progress(0.9, 'warming up')
   const rig = new CameraRig(canvas.clientWidth / Math.max(1, canvas.clientHeight))
-  const post = await createPost(bundle.renderer as unknown, sceneBundle.scene, rig.camera)
+  const post = profile.bloom ? await createPost(bundle.renderer as unknown, sceneBundle.scene, rig.camera) : null
   const profiler = new Profiler(document.getElementById('hud') as HTMLElement)
   const input = new InputState(canvas)
+  if (prefersTouch()) {
+    createTouchControls(input, document.body)
+    document.body.classList.add('is-touch')
+  }
   const metrics = new Metrics(16.67)
   const jitter = new JitterMeter()
+  const effects = new EffectTimings()
   const clock = new FixedStepClock(60)
 
   // Audio needs a user gesture before it may start. Any key or click will do.
   const sfx = new Sfx()
   const audio = new AudioDirector(sfx)
-  const powers = new PowerRuntime(particles, physics, sfx)
+  const powers = new PowerRuntime(particles, physics, sfx, profile.particlesPerCast)
   const startAudio = (): void => audio.start()
   window.addEventListener('keydown', startAudio, { once: true })
   window.addEventListener('pointerdown', startAudio, { once: true })
@@ -211,6 +241,15 @@ async function main(): Promise<void> {
     }
     if (e.code >= 'Digit1' && e.code <= 'Digit5') {
       powers.select(Number(e.code.slice(5)) - 1)
+    }
+    if (e.code === 'KeyL') {
+      // Cycle quality and persist it. Takes effect on reload: terrain LOD is
+      // baked into the streamer at boot, and pretending otherwise would be a lie.
+      const order: Quality[] = ['low', 'medium', 'high']
+      const next = order[(order.indexOf(quality) + 1) % order.length]
+      writeQualityOverride(next)
+      console.info('[apex] quality saved as', next, '— reload to apply')
+      toast(`quality: ${next} (reload to apply)`)
     }
     if (e.code === 'KeyN') {
       const kind = weather.cycle()
@@ -305,11 +344,13 @@ async function main(): Promise<void> {
 
     sceneBundle.player.rotation.y = input.yaw
 
-    powers.update(dt)
-    particles?.update(dt)
-    dayNight?.update(dt)
-    weather.update(dt, { x: px, y: sceneBundle.player.position.y, z: pz })
-    water.update(dt, { x: px, z: pz })
+    effects.measure('powers', () => powers.update(dt))
+    effects.measure('particles', () => particles?.update(dt))
+    effects.measure('sky', () => dayNight?.update(dt))
+    effects.measure('weather', () =>
+      weather.update(dt, { x: px, y: sceneBundle.player.position.y, z: pz })
+    )
+    effects.measure('water', () => water.update(dt, { x: px, z: pz }))
 
     sceneBundle.character.update(dt, {
       speed: Math.hypot(stateBuf[SVX], stateBuf[SVZ]),
@@ -329,8 +370,10 @@ async function main(): Promise<void> {
 
     rig.update(px, sceneBundle.player.position.y, pz, input.yaw, input.pitch, dt, query)
 
-    if (post) post.render()
-    else bundle.renderer.render(sceneBundle.scene, rig.camera)
+    effects.measure('render', () => {
+      if (post) post.render()
+      else bundle.renderer.render(sceneBundle.scene, rig.camera)
+    })
 
     const cpuMs = performance.now() - cpuStart
     const info = readRenderInfo(bundle.renderer)
@@ -371,7 +414,10 @@ async function main(): Promise<void> {
         energy: powers.state.energy,
         maxEnergy: powers.state.maxEnergy,
         particles: particles?.spawned ?? 0,
-        phase: `${dayNight ? dayNight.phase : 'day'} · ${weather.kind}`
+        phase: `${dayNight ? dayNight.phase : 'day'} · ${weather.kind}`,
+        quality,
+        bootMs: BOOT_START ? performance.now() - BOOT_START : 0,
+        fxWorst: effects.worst
       },
       now
     )
@@ -415,6 +461,7 @@ async function main(): Promise<void> {
     backend: bundle.backend,
     core: sim.backend,
     adapter: bundle.adapterInfo,
+    quality: quality,
     terrainBackend: terrainSource.backend,
     terrainMaterial: terrainMaterial.nodeBased ? 'tsl' : 'standard',
     groundMaterialError: terrainMaterial.error ?? null,
@@ -455,6 +502,20 @@ async function main(): Promise<void> {
       lastImpulse: physics.lastImpulse
     }),
     particles: () => ({ capacity: particles?.capacity ?? 0, spawned: particles?.spawned ?? 0 }),
+    qualityInfo: () => ({ quality, source: qualitySource, profile }),
+    effects: () => ({
+      worst: effects.worst,
+      total: effects.total,
+      all: ['sky', 'weather', 'water', 'particles', 'powers', 'render'].map((name) => ({
+        name,
+        ms: effects.get(name)
+      }))
+    }),
+    bootMs: () => performance.now() - BOOT_START,
+    setQuality: (next: string) => {
+      writeQualityOverride(next as Quality)
+      return { saved: next, profiles: Object.keys(PROFILES) }
+    },
     atmosphere: () => ({
       timeOfDay: dayNight ? +dayNight.time.toFixed(3) : null,
       phase: dayNight ? dayNight.phase : null,

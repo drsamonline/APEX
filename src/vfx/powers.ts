@@ -43,11 +43,13 @@ export class PowerRuntime {
   private particles: ParticleSystem | null
   private physics: PhysicsClient
   private sfx: Sfx
+  private maxPerCast: number
 
-  constructor(particles: ParticleSystem | null, physics: PhysicsClient, sfx: Sfx) {
+  constructor(particles: ParticleSystem | null, physics: PhysicsClient, sfx: Sfx, maxPerCast = 24_000) {
     this.particles = particles
     this.physics = physics
     this.sfx = sfx
+    this.maxPerCast = maxPerCast
     for (const a of ABILITIES) this.state.cooldowns[a.id] = 0
   }
 
@@ -124,7 +126,7 @@ export class PowerRuntime {
     this.particles.burst({
       origin: impact,
       direction,
-      count: Math.min(v.particleCount, 24_000),
+      count: Math.min(v.particleCount, this.maxPerCast),
       speed: 6 + v.intensity * 1.6,
       spread: 0.9,
       life: 0.75,
