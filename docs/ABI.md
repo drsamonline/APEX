@@ -82,3 +82,7 @@ await window.__APEX.parity()
 ```
 
 Returns `ok: false` with `reason: 'WASM core not built'` when only the TypeScript mirror is present.
+
+### On the tolerance
+
+The check passes at `delta < 1e-3`. A real 600-tick replay currently lands at `5.95e-5`: the WASM core integrates in `f32` and the TypeScript mirror in `f64`, so the checksums differ in the sixth decimal. That is rounding, not behaviour. A behavioural divergence moves the number by orders of magnitude, which is why the threshold sits where it does rather than at machine epsilon.

@@ -114,6 +114,7 @@ Measured in headless Chromium with SwiftShader (software rasterisation), so fram
 | Main-thread CPU | < 8 ms | 4.8 ms p50 @ 960×600 | **pass** (software-rendered upper bound) |
 | Draw calls, desktop | < 100 | 7 p50, 14 max | **pass** |
 | 60 FPS desktop | 60 | not measurable in software raster | **unverified** |
+| WASM core live in browser | — | `core: wasm`, parity delta 5.95e-5 | **verified** |
 | No chunk-load spike > 20 ms | — | no streaming yet | Batch 2 |
 
 Full ledger and the method: [docs/METRICS.md](docs/METRICS.md).

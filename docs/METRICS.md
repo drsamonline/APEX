@@ -24,6 +24,21 @@ The measurement environment has no GPU. Chromium runs on SwiftShader, a CPU rast
 - Physics: 45 colliders built in 562 ms inside the worker; the capsule settles at y = 1.015–1.019 (capsule half-height 1.0 + controller offset 0.02) with no creep over 6 s.
 - Boot: renderer init 616 ms, worker physics build 562 ms, on software rendering.
 
+## WASM core verification
+
+CI compiles `crates/apex-core` to a **25 KB** WebAssembly module and ships it in `dist/wasm/`. The artifact was pulled back down and loaded in a browser to confirm the real path, not just the fallback:
+
+| Check | Result |
+| :--- | :--- |
+| Core reported by the HUD | `wasm` (not the TypeScript mirror) |
+| Rust tests in CI | 10 passing across the four crates |
+| Parity, 600-tick input tape | TS `609.947336882108` vs WASM `609.9472773504257` |
+| Parity delta | `5.95e-5` — within the `1e-3` tolerance |
+| Main-thread CPU | 2.8 ms p50 @ 480×320 |
+| Draw calls | 7 p50 / 14 max |
+
+The residual delta is expected and is not drift: the WASM core does the integration in `f32`, the TypeScript mirror in `f64`. A 600-tick replay diverges by 6×10⁻⁵ in the checksum, which is float rounding, not a behavioural difference. If it ever exceeds `1e-3` the two cores have genuinely diverged.
+
 ### What must still be measured
 
 Frame rate and mobile cold start need real hardware: a mid-range Android device and a desktop with a discrete GPU. Until then the 60 FPS and 30 FPS gates stay **unverified** rather than "passing".
