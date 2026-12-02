@@ -4,6 +4,20 @@ A running record of what was built, what was measured, and what was learned. New
 
 ---
 
+## 2026-12-02 — Ocean: FFT
+
+**Built.** A Phillips spectrum evolved in time and inverted by a 2D FFT into a height field. The plane is displaced from that field each update with normals from neighbouring heights; choppy displacement comes from the height gradient. 64² on low, 128² on high, updated at 15–20 Hz.
+
+**Fixed, all three found by looking at a screenshot or a number:**
+
+- the sea was perfectly flat — the transform's normalisation left the field at 1e-5 m, so the output is now normalised to a target peak;
+- the update cost 16 ms — three transforms and 21 000 bilinear samples became one transform and direct indexing, at 2.2 ms;
+- the sea ended in mid-air at the horizon — the tile is now 1 500 m against a 620 m view distance.
+
+**Measured.** 2.2–2.5 ms per update · 0.3–0.5 ms amortised per frame · height −0.89 to +0.94 m · no page errors.
+
+---
+
 ## 2026-12-02 — Ocean: a displaced wave field
 
 **Built.** Four crossing wave trains displace the surface in the vertex shader; the normal is the analytic derivative of the same four, so lighting follows the shape. Foam on the crests only, deep-to-shallow colour by height, and the mesh follows the player while the waves stay anchored to world coordinates.
@@ -37,6 +51,20 @@ A running record of what was built, what was measured, and what was learned. New
 **Measured.** Lead 0.72 m at 60 ms · residual 2.5 × 10⁻⁷ m mean, 4.8 × 10⁻⁷ m max over 10 snapshots and 65 inputs.
 
 **Not built.** A hosted shard and delta world sync. The transport is an interface with one implementation; a WebSocket is one more class.
+
+---
+
+## 2026-12-02 — Ocean: FFT
+
+**Built.** A Phillips spectrum evolved in time and inverted by a 2D FFT into a height field. The plane is displaced from that field each update with normals from neighbouring heights; choppy displacement comes from the height gradient. 64² on low, 128² on high, updated at 15–20 Hz.
+
+**Fixed, all three found by looking at a screenshot or a number:**
+
+- the sea was perfectly flat — the transform's normalisation left the field at 1e-5 m, so the output is now normalised to a target peak;
+- the update cost 16 ms — three transforms and 21 000 bilinear samples became one transform and direct indexing, at 2.2 ms;
+- the sea ended in mid-air at the horizon — the tile is now 1 500 m against a 620 m view distance.
+
+**Measured.** 2.2–2.5 ms per update · 0.3–0.5 ms amortised per frame · height −0.89 to +0.94 m · no page errors.
 
 ---
 

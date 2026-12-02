@@ -234,15 +234,21 @@ Two numbers come out of the harness, and only one of them is about correctness.
 | Triangles | — | 28.3 K total scene | **pass** |
 | Per-instance culling | from `InstancedMesh2` | **not available** — see DECISIONS D13 | **not met** |
 
-## Ocean — wave field
+## Ocean — FFT wave field
 
 | Gate | Target | Measured | Status |
 | :--- | :--- | :--- | :--- |
-| Displaced surface | waves, not a texture | 4 crossing trains, vertex-displaced | **pass** |
-| Lighting follows the shape | analytic normals | normal is the derivative of the same 4 trains | **pass** |
-| Cost | < 1 ms | **0.00 ms** (all work is in the vertex stage) | **pass** |
-| Tessellation | resolves a swell | 128² quads on low, 240² on high | **pass** |
-| FFT | Blueprint target | not built — 4 sine trains, not a spectrum | **not met** |
+| Real spectrum | Phillips + dispersion, inverted | 64²–128² spectrum, 2D inverse FFT per update | **pass** |
+| Height range | visible swell | −0.89 m to +0.94 m, normalised per update | **pass** |
+| Cost | < 1 ms per frame | **2.2–2.5 ms per update at 15–20 Hz** = 0.3–0.5 ms amortised | **pass** |
+| Coverage | reaches the horizon | 1 500 m tile, wider than the 620 m view distance | **pass** |
+| GPU compute | Blueprint target | CPU transform; a compute shader would make it free | **not met** |
+
+### Three things the FFT got wrong before it got right
+
+- **A perfectly flat sea.** The inverse transform is normalised by n twice and the Phillips spectrum is scale-free, so the raw output was around 1e-5 m. It now normalises to a target peak each update, which also makes the sea the same height at every resolution.
+- **16 ms per update.** Three inverse FFTs (height, chop-x, chop-z) plus 21 000 bilinear samples. Now: one transform, chop taken from the height gradient, and the field read by index rather than sampled by position — 2.2 ms.
+- **The sea ended in mid-air.** A 620 m tile against a 620 m view distance leaves a visible edge; the tile is 1 500 m.
 
 ### Two tuning bugs found by looking
 

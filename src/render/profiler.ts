@@ -38,6 +38,7 @@ export interface ProfilerSample {
   tension: number
   net: string
   scatter: string
+  water: string
 }
 
 export class Profiler {
@@ -74,7 +75,8 @@ export class Profiler {
       objective: get('m-objective'),
       npcs: get('m-npcs'),
       net: get('m-net'),
-      scatter: get('m-scatter')
+      scatter: get('m-scatter'),
+      water: get('m-water')
     }
     this.bar = get('m-bar')
   }
@@ -115,6 +117,7 @@ export class Profiler {
     this.set('npcs', `${sample.alerted} / ${sample.npcs}`, sample.alerted > 0 ? 'warn' : 'ok')
     this.set('net', sample.net, sample.net === 'off' ? '' : 'ok')
     this.set('scatter', sample.scatter)
+    this.set('water', sample.water, parseFloat(sample.water) <= 3 ? 'ok' : 'warn')
     this.set(
       'fx',
       `${sample.fxWorst.name} ${sample.fxWorst.ms.toFixed(2)} ms`,

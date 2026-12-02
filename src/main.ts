@@ -123,10 +123,11 @@ async function main(): Promise<void> {
     : null
 
   // Enough quads that a 50 m swell is resolved even on the low preset.
-  const waterSegments = quality === 'high' ? 240 : quality === 'medium' ? 176 : 128
+  // Spectrum size, not tessellation: the plane gets one quad per spectrum cell.
   const water = await createWater(bundle.nodeBased, {
-    segments: waterSegments,
-    amplitude: quality === 'low' ? 0.6 : 1
+    size: quality === 'high' ? 128 : quality === 'medium' ? 96 : 64,
+    amplitude: quality === 'low' ? 0.7 : 1,
+    updateHz: quality === 'low' ? 15 : 20
   })
   sceneBundle.scene.add(water.mesh)
 
@@ -475,6 +476,7 @@ async function main(): Promise<void> {
         alerted: npcs.alerted,
         tension: Math.round(tension * 100) / 100,
         scatter: `${scatter.stats.trees}t ${scatter.stats.rocks}r`,
+        water: `${water.stats.lastMs.toFixed(1)} ms`,
         net: net
           ? `res ${(net.stats.meanResidual * 100).toFixed(1)} cm · lead ${net.stats.meanLead.toFixed(2)} m`
           : 'off',
