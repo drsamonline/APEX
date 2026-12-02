@@ -43,7 +43,11 @@ export const BEDS: Record<string, BedSpec> = {
   gale: { level: 0.2, lp: 2600, hp: 240, lfo: [0.11, 1400] },
   valley: { level: 0.1, lp: 900, hp: 70, events: 3, decay: 0.08 },
   water: { level: 0.12, lp: 4200, hp: 500, lfo: [0.3, 300], events: 2, decay: 0.09 },
-  hum: { level: 0.09, lp: 300, hp: 40 }
+  hum: { level: 0.09, lp: 300, hp: 40 },
+  // Rain is noise with the bottom taken out; snow is the same noise through a
+  // much heavier filter, which is what makes it read as quiet rather than wet.
+  rain: { level: 0.2, lp: 7000, hp: 900, events: 7, decay: 0.05 },
+  snow: { level: 0.12, lp: 700, hp: 180, lfo: [0.05, 320] }
 }
 
 export type BedKind = keyof typeof BEDS
@@ -334,6 +338,21 @@ export class Sfx {
     g.connect(b.out)
     n.start(at)
     n.stop(at + 0.3)
+  }
+
+  /** Change the level of the running bed without restarting it. */
+  setBedLevel(level: number): void {
+    const b = this.bed
+    if (!b || !this.ctx) return
+    const target = Math.max(0, level)
+    b.peak = target
+    const now = this.ctx.currentTime
+    b.out.gain.cancelScheduledValues(now)
+    b.out.gain.setTargetAtTime(target, now, 0.35)
+  }
+
+  get bedKind(): string | null {
+    return this.bed?.kind ?? null
   }
 
   stopBed(): void {

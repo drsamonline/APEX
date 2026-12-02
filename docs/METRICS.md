@@ -298,6 +298,16 @@ Absolute numbers for this path need a quiet machine, and the docs say so rather 
 
 The cost is one extra render pass over the casters, and it buys the depth cue the whole scene was missing. A 512 map over a 40 m frustum around the player is legible; the same map over 200 m would be mush, which is why the frustum follows the player rather than covering the world.
 
+## The mix
+
+| Gate | Target | Measured | Status |
+| :--- | :--- | :--- | :--- |
+| Bed follows weather | not fixed per scene | clear → `wind`, rain → `rain`, storm → `rain`, snow → `snow` | **pass** |
+| Level follows altitude | wind rises with height | wind level 0.55 at sea level to 1.30 at 140 m | **pass** |
+| Bed changes without restart | ramp, not restart | `setBedLevel` ramps the running gain | **pass** |
+| Occlusion | behind terrain is duller | `occludeTest` casts through the query world | **pass** |
+| Cost | — | one raycast per positional sound, not per frame | **pass** |
+
 ## The full ledger
 
 | Phase | Metric | Status |

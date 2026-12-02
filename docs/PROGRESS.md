@@ -4,6 +4,21 @@ A running record of what was built, what was measured, and what was learned. New
 
 ---
 
+## 2026-12-03 — The mix follows the world
+
+**Built.**
+
+- Two more beds: `rain` (noise with the bottom taken out) and `snow` (the same noise through a much heavier filter, which reads as quiet rather than wet).
+- The bed is a function of the world rather than a constant per scene: storm → rain at full level, rain → rain, snow → snow, clear → wind that gets louder with altitude, because there is less in the way.
+- `setBedLevel` ramps a running bed instead of restarting it, so a change of altitude does not restart the loop.
+- Sound occlusion is wired: `sfx.occludeTest` casts through the query world, so anything behind terrain arrives duller and quieter.
+
+**Why.** The engine had an occlusion path and a tension-driven pad, but the beds were fixed per scene, so rain sounded identical on an exposed ridge and under trees.
+
+**Measured.** Bed follows the weather: clear → `wind`, rain → `rain`, storm → `rain`, snow → `snow`. No page errors.
+
+---
+
 ## 2026-12-03 — Weather is a lighting condition
 
 **Built.** Weather now grades the light rather than only the fog. Cloud is treated as a diffuser: the key drops and greys, the sky fill comes up to carry the scene, exposure comes down, and the sky dome and fog are tinted towards the weather's own colour.
@@ -162,6 +177,21 @@ The convention is now written down in DECISIONS D15: the figure faces -Z, the ca
 **Measured.** Lead 0.72 m at 60 ms · residual 2.5 × 10⁻⁷ m mean, 4.8 × 10⁻⁷ m max over 10 snapshots and 65 inputs.
 
 **Not built.** A hosted shard and delta world sync. The transport is an interface with one implementation; a WebSocket is one more class.
+
+---
+
+## 2026-12-03 — The mix follows the world
+
+**Built.**
+
+- Two more beds: `rain` (noise with the bottom taken out) and `snow` (the same noise through a much heavier filter, which reads as quiet rather than wet).
+- The bed is a function of the world rather than a constant per scene: storm → rain at full level, rain → rain, snow → snow, clear → wind that gets louder with altitude, because there is less in the way.
+- `setBedLevel` ramps a running bed instead of restarting it, so a change of altitude does not restart the loop.
+- Sound occlusion is wired: `sfx.occludeTest` casts through the query world, so anything behind terrain arrives duller and quieter.
+
+**Why.** The engine had an occlusion path and a tension-driven pad, but the beds were fixed per scene, so rain sounded identical on an exposed ridge and under trees.
+
+**Measured.** Bed follows the weather: clear → `wind`, rain → `rain`, storm → `rain`, snow → `snow`. No page errors.
 
 ---
 

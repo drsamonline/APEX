@@ -237,6 +237,18 @@ async function main(): Promise<void> {
   const sfx = new Sfx()
   const audio = new AudioDirector(sfx)
   const powers = new PowerRuntime(particles, physics, sfx, profile.particlesPerCast)
+  // Sound behind terrain is duller, not just quieter. The query world already
+  // answers line-of-sight for the camera, so it answers it for the mix too.
+  sfx.occludeTest = (x: number, z: number) => {
+    if (!query?.ready) return true
+    const from = sceneBundle.player.position
+    const dx = x - from.x
+    const dz = z - from.z
+    const distance = Math.hypot(dx, dz) || 1
+    const hit = query.cast(from.x, from.y + 1.2, from.z, dx / distance, 0, dz / distance, distance - 1)
+    return !hit
+  }
+
   powers.onBlast = (x, y, z, radius, strength) => {
     npcs.applyBlast(x, y, z, radius, strength)
   }
@@ -251,7 +263,10 @@ async function main(): Promise<void> {
     }
     sfx.play('spawn')
   }
-  const startAudio = (): void => audio.start()
+  const startAudio = (): void => {
+    audio.start()
+    audio.setWeather(weather.kind)
+  }
   window.addEventListener('keydown', startAudio, { once: true })
   window.addEventListener('pointerdown', startAudio, { once: true })
 
@@ -337,6 +352,7 @@ async function main(): Promise<void> {
     }
     if (e.code === 'KeyN') {
       const kind = weather.cycle()
+      audio.setWeather(kind)
       console.info('[apex] weather →', kind)
     }
     if (e.code === 'KeyQ') powers.cycle(-1)
@@ -694,6 +710,7 @@ async function main(): Promise<void> {
     }),
     setWeather: (kind: string) => {
       weather.set(kind as WeatherKind)
+      audio.setWeather(kind)
       return weather.kind
     },
     cast: (index?: number) => {

@@ -54,7 +54,7 @@ Terrain generated in Rust · physics in a worker · shaders written once in TSL 
 | **Weather that costs nothing** | Five presets driving fog, wind, lightning and rain — rain drawn by the same stateless pool, spawned at the terrain height under each drop. A single 0..1 clock drives the whole day/night cycle. |
 | **100K particles, no CPU** | A stateless pool integrated in the vertex shader: origin, velocity, birth, lifetime. Five powers cast through one path, each landing a radial impulse in the physics worker and a knockback on every NPC inside the radius. |
 | **Physics that sleeps** | 48 dynamic crates with a 55 m activation radius: woken near the player, slept outside it. Step/render jitter is measured at 1.45 mm. |
-| **Audio with no assets** | Every sound is synthesised with WebAudio: a master limiter, positional panning with occlusion, a breathing drone and ambient beds. Ported from [Hellgate](https://github.com/drsamonline/Hellgate). |
+| **Audio with no assets** | Every sound is synthesised with WebAudio: a master limiter, positional panning, a breathing drone, and ambient beds that follow the weather and get louder with altitude. Occlusion casts through the query world, so anything behind terrain arrives duller. Ported from [Hellgate](https://github.com/drsamonline/Hellgate). |
 | **The HUD is the arbiter** | Frame time, CPU, worker round-trip, draw calls against budget, chunk build cost. A feature that does not fit the budget does not ship. |
 
 ## Measured
