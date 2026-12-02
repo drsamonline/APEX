@@ -4,6 +4,16 @@ A running record of what was built, what was measured, and what was learned. New
 
 ---
 
+## 2026-12-03 — Weather is a lighting condition
+
+**Built.** Weather now grades the light rather than only the fog. Cloud is treated as a diffuser: the key drops and greys, the sky fill comes up to carry the scene, exposure comes down, and the sky dome and fog are tinted towards the weather's own colour.
+
+**Why.** A storm previously greyed the fog and left the sun blazing through it at full intensity, under a blue sky. The illusion broke at exactly the moment it mattered.
+
+**Measured.** Clear, overcast and storm captured at noon: the key falls 2.25 → 0.95 → 0.27, shadows fade out through the sequence, and the storm sky reads overcast rather than blue. No page errors.
+
+---
+
 ## 2026-12-02 — Grading the day
 
 **Built.** The day is graded from a table of keyframes rather than a chain of lerps: night, pre-dawn, sunrise, golden hour, morning, noon, afternoon, golden hour, dusk, blue hour. Each row carries a sun colour, a key intensity, a sky colour and an exposure, and everything between rows is smoothstepped. `?setTime` on the debug surface jumps to any moment.
@@ -152,6 +162,16 @@ The convention is now written down in DECISIONS D15: the figure faces -Z, the ca
 **Measured.** Lead 0.72 m at 60 ms · residual 2.5 × 10⁻⁷ m mean, 4.8 × 10⁻⁷ m max over 10 snapshots and 65 inputs.
 
 **Not built.** A hosted shard and delta world sync. The transport is an interface with one implementation; a WebSocket is one more class.
+
+---
+
+## 2026-12-03 — Weather is a lighting condition
+
+**Built.** Weather now grades the light rather than only the fog. Cloud is treated as a diffuser: the key drops and greys, the sky fill comes up to carry the scene, exposure comes down, and the sky dome and fog are tinted towards the weather's own colour.
+
+**Why.** A storm previously greyed the fog and left the sun blazing through it at full intensity, under a blue sky. The illusion broke at exactly the moment it mattered.
+
+**Measured.** Clear, overcast and storm captured at noon: the key falls 2.25 → 0.95 → 0.27, shadows fade out through the sequence, and the storm sky reads overcast rather than blue. No page errors.
 
 ---
 

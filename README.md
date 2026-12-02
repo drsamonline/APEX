@@ -27,7 +27,7 @@ Terrain generated in Rust · physics in a worker · shaders written once in TSL 
 
 <p align="center"><em>Golden hour, and the same clearing at night — one 0..1 clock drives both.</em></p>
 
-<img src="docs/assets/night.png" alt="APEX at night" width="49%" /> <img src="docs/assets/landing.png" alt="APEX landing page" width="49%" />
+<img src="docs/assets/night.png" alt="APEX at night" width="32%" /> <img src="docs/assets/storm.png" alt="APEX in a storm" width="32%" /> <img src="docs/assets/landing.png" alt="APEX landing page" width="32%" />
 
 ---
 

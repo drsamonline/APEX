@@ -210,7 +210,14 @@ async function main(): Promise<void> {
     sceneBundle.scene.add(particles.points)
   }
 
-  const weather = new Weather(sceneBundle.scene, particles, groundY)
+  const weather = new Weather(sceneBundle.scene, particles, groundY, {
+    sun: sceneBundle.sun,
+    hemi: sceneBundle.scene.children.find(
+      (o): o is THREE.HemisphereLight => o instanceof THREE.HemisphereLight
+    ) ?? new THREE.HemisphereLight(),
+    renderer: bundle.renderer,
+    sky: sceneBundle.scene.getObjectByName('sky') as THREE.Mesh | undefined
+  })
 
   progress(0.9, 'warming up')
   const rig = new CameraRig(canvas.clientWidth / Math.max(1, canvas.clientHeight))

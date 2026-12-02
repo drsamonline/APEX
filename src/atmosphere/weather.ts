@@ -21,6 +21,14 @@ interface Preset {
   fogFar: number
   tint: number
   wind: number
+  /** Multiplier on the sun's intensity: cloud is a diffuser, not a filter. */
+  sunScale: number
+  /** How far the sun's colour is pushed towards grey, 0..1. */
+  sunGrey: number
+  /** Multiplier on the sky fill. Overcast light comes from everywhere. */
+  fillScale: number
+  /** Multiplier on exposure. */
+  exposureScale: number
   /** Drops per second across the player's neighbourhood. */
   rate: number
   dropSpeed: number
@@ -30,11 +38,11 @@ interface Preset {
 }
 
 const PRESETS: Record<WeatherKind, Preset> = {
-  clear: { fogNear: 150, fogFar: 620, tint: 0xffffff, wind: 0.4, rate: 0, dropSpeed: 0, dropSize: 0, colour: [1, 1, 1], snow: false },
-  overcast: { fogNear: 90, fogFar: 420, tint: 0xa8b4c0, wind: 1.2, rate: 0, dropSpeed: 0, dropSize: 0, colour: [1, 1, 1], snow: false },
-  rain: { fogNear: 60, fogFar: 300, tint: 0x93a3b3, wind: 2.4, rate: 3200, dropSpeed: 24, dropSize: 0.14, colour: [0.62, 0.75, 0.88], snow: false },
-  storm: { fogNear: 40, fogFar: 220, tint: 0x6f7d8c, wind: 5.5, rate: 5200, dropSpeed: 32, dropSize: 0.16, colour: [0.58, 0.68, 0.82], snow: false },
-  snow: { fogNear: 55, fogFar: 260, tint: 0xd8e4ee, wind: 1.6, rate: 1800, dropSpeed: 3.2, dropSize: 0.22, colour: [0.95, 0.97, 1], snow: true }
+  clear: { fogNear: 150, fogFar: 620, tint: 0xffffff, wind: 0.4, rate: 0, dropSpeed: 0, dropSize: 0, colour: [1, 1, 1], snow: false, sunScale: 1, sunGrey: 0, fillScale: 1, exposureScale: 1 },
+  overcast: { fogNear: 90, fogFar: 420, tint: 0xa8b4c0, wind: 1.2, rate: 0, dropSpeed: 0, dropSize: 0, colour: [1, 1, 1], snow: false, sunScale: 0.42, sunGrey: 0.62, fillScale: 1.2, exposureScale: 0.98 },
+  rain: { fogNear: 60, fogFar: 300, tint: 0x93a3b3, wind: 2.4, rate: 3200, dropSpeed: 24, dropSize: 0.14, colour: [0.62, 0.75, 0.88], snow: false, sunScale: 0.28, sunGrey: 0.74, fillScale: 1.15, exposureScale: 0.94 },
+  storm: { fogNear: 40, fogFar: 220, tint: 0x6f7d8c, wind: 5.5, rate: 5200, dropSpeed: 32, dropSize: 0.16, colour: [0.58, 0.68, 0.82], snow: false, sunScale: 0.12, sunGrey: 0.88, fillScale: 1.05, exposureScale: 0.86 },
+  snow: { fogNear: 55, fogFar: 260, tint: 0xd8e4ee, wind: 1.6, rate: 1800, dropSpeed: 3.2, dropSize: 0.22, colour: [0.95, 0.97, 1], snow: true, sunScale: 0.55, sunGrey: 0.45, fillScale: 1.3, exposureScale: 1.02 }
 }
 
 export class Weather {
@@ -48,15 +56,31 @@ export class Weather {
   private particles: ParticleSystem | null
   private groundAt: (x: number, z: number) => number
   private flashLight: THREE.PointLight
+  private sun: THREE.DirectionalLight | null = null
+  private hemi: THREE.HemisphereLight | null = null
+  private renderer: { toneMappingExposure: number } | null = null
+  private sky: THREE.Mesh | null = null
+  private grey = new THREE.Color(0x9aa6b2)
+  private tint = new THREE.Color()
 
   constructor(
     scene: THREE.Scene,
     particles: ParticleSystem | null,
-    groundAt: (x: number, z: number) => number
+    groundAt: (x: number, z: number) => number,
+    lights?: {
+      sun: THREE.DirectionalLight
+      hemi: THREE.HemisphereLight
+      renderer?: { toneMappingExposure: number }
+      sky?: THREE.Mesh
+    }
   ) {
     this.scene = scene
     this.particles = particles
     this.groundAt = groundAt
+    this.sun = lights?.sun ?? null
+    this.hemi = lights?.hemi ?? null
+    this.renderer = lights?.renderer ?? null
+    this.sky = lights?.sky ?? null
     this.flashLight = new THREE.PointLight(0xbcd4ff, 0, 260, 2)
     this.flashLight.name = 'lightning'
     scene.add(this.flashLight)
@@ -80,8 +104,42 @@ export class Weather {
     return this.preset.rate
   }
 
+  /**
+   * Weather is a lighting condition, not a fog slider.
+   *
+   * Applied after the day/night grade: cloud is a diffuser, so the key drops
+   * hard and greys, and the sky fill comes up to carry the scene. Without this
+   * a storm left the sun blazing through the fog at full intensity, which broke
+   * the illusion at exactly the moment it mattered.
+   */
+  private applyLighting(): void {
+    const p = this.preset
+    if (this.sun) {
+      this.sun.intensity *= p.sunScale
+      if (p.sunGrey > 0) this.sun.color.lerp(this.grey, p.sunGrey)
+    }
+    if (this.hemi) this.hemi.intensity *= p.fillScale
+    if (this.renderer) this.renderer.toneMappingExposure *= p.exposureScale
+
+    // The sky and the fog have to agree with the light, or a storm is a grey
+    // fog under a blue sky. The tint is the preset's own colour, pulled in by
+    // how much cloud there is.
+    const coverage = 1 - p.sunScale
+    if (coverage > 0.05) {
+      this.tint.setHex(p.tint)
+      if (this.scene.fog instanceof THREE.Fog) {
+        this.scene.fog.color.lerp(this.tint, coverage * 0.8)
+      }
+      if (this.sky) {
+        const material = this.sky.material as THREE.MeshBasicMaterial
+        material.color.lerp(this.tint, coverage * 0.75)
+      }
+    }
+  }
+
   update(dt: number, player: { x: number; y: number; z: number }): void {
     const p = this.preset
+    this.applyLighting()
 
     if (this.scene.fog instanceof THREE.Fog) {
       this.scene.fog.near = p.fogNear
