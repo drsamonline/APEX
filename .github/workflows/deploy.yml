@@ -60,6 +60,9 @@ jobs:
           ls -lh dist/wasm
 
       - uses: actions/configure-pages@v5
+        with:
+          # Enables Pages on first run so the deploy job has somewhere to publish.
+          enablement: true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

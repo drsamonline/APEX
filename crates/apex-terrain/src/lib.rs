@@ -26,7 +26,7 @@ pub fn height(seed: u32, x: f32, z: f32) -> f32 {
     let mut sum = 0.0f32;
     let mut norm = 0.0f32;
     for octave in 0..4u32 {
-        let n = hash32(seed ^ (octave * 0x9e37_79b9)) as f32 / u32::MAX as f32;
+        let n = hash32(seed ^ octave.wrapping_mul(0x9e37_79b9)) as f32 / u32::MAX as f32;
         sum += (x * freq + n * 6.283).sin() * (z * freq + n * 3.1).cos() * amp;
         norm += amp;
         amp *= 0.5;
