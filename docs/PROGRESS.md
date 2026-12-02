@@ -4,6 +4,16 @@ A running record of what was built, what was measured, and what was learned. New
 
 ---
 
+## 2026-12-02 — Grading the day
+
+**Built.** The day is graded from a table of keyframes rather than a chain of lerps: night, pre-dawn, sunrise, golden hour, morning, noon, afternoon, golden hour, dusk, blue hour. Each row carries a sun colour, a key intensity, a sky colour and an exposure, and everything between rows is smoothstepped. `?setTime` on the debug surface jumps to any moment.
+
+**Found by looking.** The first pass made golden hour and night unusable — nearly black with a warm smudge on the horizon. Two fixes: the fill light was following daylight down to almost nothing, and the night key was so dim there was no moonlight. The fill now has a floor and the night key carries a cool moon.
+
+**Measured.** Four moments captured: noon, golden hour, dusk, night — all legible, no page errors.
+
+---
+
 ## 2026-12-02 — Light
 
 **Built.** The key light sits lower — its vertical component is damped so the sun tops out around 45° instead of passing overhead — and it is neutral at noon and warm at the horizon rather than permanently warm. The hemisphere light is stronger and its ground colour is warm, because the terrain is: a cold bounce made every downward-facing surface read as dead. Rock was nudged warmer and exposure raised slightly.
@@ -142,6 +152,16 @@ The convention is now written down in DECISIONS D15: the figure faces -Z, the ca
 **Measured.** Lead 0.72 m at 60 ms · residual 2.5 × 10⁻⁷ m mean, 4.8 × 10⁻⁷ m max over 10 snapshots and 65 inputs.
 
 **Not built.** A hosted shard and delta world sync. The transport is an interface with one implementation; a WebSocket is one more class.
+
+---
+
+## 2026-12-02 — Grading the day
+
+**Built.** The day is graded from a table of keyframes rather than a chain of lerps: night, pre-dawn, sunrise, golden hour, morning, noon, afternoon, golden hour, dusk, blue hour. Each row carries a sun colour, a key intensity, a sky colour and an exposure, and everything between rows is smoothstepped. `?setTime` on the debug surface jumps to any moment.
+
+**Found by looking.** The first pass made golden hour and night unusable — nearly black with a warm smudge on the horizon. Two fixes: the fill light was following daylight down to almost nothing, and the night key was so dim there was no moonlight. The fill now has a floor and the night key carries a cool moon.
+
+**Measured.** Four moments captured: noon, golden hour, dusk, night — all legible, no page errors.
 
 ---
 

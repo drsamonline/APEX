@@ -14,12 +14,39 @@ export interface DayNightTargets {
   hemi: THREE.HemisphereLight
   scene: THREE.Scene
   sky: THREE.Mesh
+  renderer?: { toneMappingExposure: number }
 }
 
-const NIGHT = new THREE.Color(0x0a1622)
-const DAWN = new THREE.Color(0x3a2b3f)
-const DAY = new THREE.Color(0x1b3244)
-const DUSK = new THREE.Color(0x40263a)
+/**
+ * One row per moment worth grading. Between rows everything interpolates.
+ *
+ * The point of a table rather than a pile of lerps is that "golden hour" becomes
+ * a place in the day you can point at, tune, and see — instead of an accident of
+ * two colours being mixed at 60 Hz.
+ */
+interface Keyframe {
+  /** Time of day, 0 = midnight, 0.5 = noon. */
+  t: number
+  sun: number
+  intensity: number
+  sky: number
+  exposure: number
+}
+
+const KEYFRAMES: Keyframe[] = [
+  { t: 0.0, sun: 0x4a5f8a, intensity: 0.28, sky: 0x101a2a, exposure: 0.88 },
+  { t: 0.21, sun: 0x5a4a6a, intensity: 0.32, sky: 0x1a1e30, exposure: 0.9 },
+  { t: 0.25, sun: 0xa85a4a, intensity: 1.1, sky: 0x4a2c38, exposure: 1.0 },
+  { t: 0.28, sun: 0xff9a4a, intensity: 2.5, sky: 0x7a4a3a, exposure: 1.12 },
+  { t: 0.34, sun: 0xffd6a8, intensity: 2.1, sky: 0x1b3244, exposure: 0.98 },
+  { t: 0.5, sun: 0xfff4e2, intensity: 2.25, sky: 0x1d3a52, exposure: 0.94 },
+  { t: 0.66, sun: 0xffd6a8, intensity: 2.1, sky: 0x1b3244, exposure: 0.98 },
+  { t: 0.72, sun: 0xff8a3a, intensity: 2.5, sky: 0x8a4a34, exposure: 1.12 },
+  { t: 0.76, sun: 0x8a4a62, intensity: 0.9, sky: 0x4a2a3a, exposure: 1.02 },
+  { t: 0.82, sun: 0x44548a, intensity: 0.34, sky: 0x1e2638, exposure: 0.9 },
+  { t: 1.0, sun: 0x4a5f8a, intensity: 0.28, sky: 0x101a2a, exposure: 0.88 }
+]
+
 const WHITE = new THREE.Color(0xffffff)
 
 export class DayNight {
@@ -32,6 +59,19 @@ export class DayNight {
   private targets: DayNightTargets
   private sunDir = new THREE.Vector3()
   private colour = new THREE.Color()
+  private skyColour = new THREE.Color()
+  private sunColour = new THREE.Color()
+  /** Name of the moment we are in, for the HUD. */
+  get moment(): string {
+    const t = this.time
+    if (t < 0.2 || t >= 0.85) return 'night'
+    if (t < 0.27) return 'dawn'
+    if (t < 0.32) return 'golden hour'
+    if (t < 0.68) return 'day'
+    if (t < 0.75) return 'golden hour'
+    if (t < 0.82) return 'dusk'
+    return 'blue hour'
+  }
 
   constructor(targets: DayNightTargets) {
     this.targets = targets
@@ -67,39 +107,50 @@ export class DayNight {
     const elevation = Math.max(-0.25, dir.y)
     const daylight = Math.max(0, Math.min(1, elevation * 2.2 + 0.15))
 
-    const { sun, hemi, scene, sky } = this.targets
+    const { sun, hemi, scene, sky, renderer } = this.targets
 
-    // Sun follows its own direction, at a fixed distance from the player.
+    // --- grade from the table -------------------------------------------
+    let a = KEYFRAMES[0]
+    let b = KEYFRAMES[KEYFRAMES.length - 1]
+    for (let i = 0; i < KEYFRAMES.length - 1; i++) {
+      if (this.time >= KEYFRAMES[i].t && this.time <= KEYFRAMES[i + 1].t) {
+        a = KEYFRAMES[i]
+        b = KEYFRAMES[i + 1]
+        break
+      }
+    }
+    const span = b.t - a.t || 1
+    const k = Math.min(1, Math.max(0, (this.time - a.t) / span))
+    // Smoothstep, so a keyframe reads as a moment rather than a corner.
+    const blend = k * k * (3 - 2 * k)
+
+    this.sunColour.setHex(a.sun).lerp(this.colour.setHex(b.sun), blend)
+    this.skyColour.setHex(a.sky).lerp(this.colour.setHex(b.sky), blend)
+    const intensity = a.intensity + (b.intensity - a.intensity) * blend
+    const exposure = a.exposure + (b.exposure - a.exposure) * blend
+
     sun.position.copy(dir).multiplyScalar(180)
-    // A stronger key against a stronger sky fill: the contrast between the two
-    // is what gives a surface a lit side and a shaded side.
-    sun.intensity = 0.1 + daylight * 2.05
+    sun.color.copy(this.sunColour)
+    sun.intensity = intensity
 
-    // Warm at the horizon, neutral at noon. A permanently warm key makes every
-    // surface the same colour as the light and flattens the palette.
-    this.colour.setHSL(0.085 + daylight * 0.05, 0.42 - daylight * 0.3, 0.6 + daylight * 0.14)
-    sun.color.copy(this.colour)
-
-    hemi.intensity = 0.24 + daylight * 0.88
+    // The fill follows the key but never reaches it: the gap between the two is
+    // what a surface's shaded side is made of.
+    // A floor under the fill: without it, night is a black screen with a HUD
+    // on it. The world has to stay readable at 2 a.m.
+    hemi.intensity = 0.62 + daylight * 0.62
 
     // Sky and fog share one colour, which is what stops the horizon showing a
-    // seam where the terrain ends and the dome begins.
-    const t = this.time
-    if (t < 0.25) this.colour.copy(NIGHT).lerp(DAWN, t / 0.25)
-    else if (t < 0.35) this.colour.copy(DAWN).lerp(DAY, (t - 0.25) / 0.1)
-    else if (t < 0.65) this.colour.copy(DAY)
-    else if (t < 0.78) this.colour.copy(DAY).lerp(DUSK, (t - 0.65) / 0.13)
-    else this.colour.copy(DUSK).lerp(NIGHT, (t - 0.78) / 0.22)
+    // seam where the terrain ends and the dome begins. Mutated, not replaced:
+    // assigning a new Color every frame makes the renderer re-resolve its clear.
+    if (scene.background instanceof THREE.Color) scene.background.copy(this.skyColour)
+    else scene.background = this.skyColour.clone()
+    if (scene.fog instanceof THREE.Fog) scene.fog.color.copy(this.skyColour)
 
-    // Mutate the existing colour rather than assigning a new one: replacing
-    // `scene.background` every frame makes the renderer re-resolve the clear
-    // colour, and this runs at 60 Hz.
-    if (scene.background instanceof THREE.Color) scene.background.copy(this.colour)
-    else scene.background = this.colour.clone()
-    if (scene.fog instanceof THREE.Fog) scene.fog.color.copy(this.colour)
+    // The dome carries its own gradient; this tints it, warm at the horizon and
+    // neutral at noon, so a sunset shows in the sky and not only in the fog.
     const skyMaterial = sky.material as THREE.MeshBasicMaterial
-    // The dome carries its own gradient; this only tints it, so night is dark
-    // and noon is bright without rebuilding geometry every frame.
-    skyMaterial.color.copy(this.colour).lerp(WHITE, 0.1 + daylight * 0.75)
+    skyMaterial.color.copy(this.skyColour).lerp(WHITE, 0.08 + daylight * 0.7)
+
+    if (renderer) renderer.toneMappingExposure = exposure
   }
 }

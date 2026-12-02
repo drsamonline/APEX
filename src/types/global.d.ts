@@ -74,6 +74,7 @@ declare global {
         states: number[]
         director: { tension: number; spawnRate: number }
       }
+      setTime: (t: number) => string | null
       atmosphere: () => {
         timeOfDay: number | null
         phase: string | null

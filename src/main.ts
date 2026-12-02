@@ -120,7 +120,7 @@ async function main(): Promise<void> {
   )
   const sky = sceneBundle.scene.getObjectByName('sky') as THREE.Mesh | undefined
   const dayNight = sun && hemi && sky
-    ? new DayNight({ sun, hemi, scene: sceneBundle.scene, sky })
+    ? new DayNight({ sun, hemi, scene: sceneBundle.scene, sky, renderer: bundle.renderer })
     : null
 
   // Enough quads that a 50 m swell is resolved even on the low preset.
@@ -527,7 +527,7 @@ async function main(): Promise<void> {
         energy: powers.state.energy,
         maxEnergy: powers.state.maxEnergy,
         particles: particles?.spawned ?? 0,
-        phase: `${dayNight ? dayNight.phase : 'day'} · ${weather.kind}`,
+        phase: `${dayNight ? dayNight.moment : 'day'} · ${weather.kind}`,
         objective: (() => {
           const o = missions.objective({ x: px + originX, z: pz + originZ })
           if (!o) return 'all missions complete'
@@ -674,6 +674,10 @@ async function main(): Promise<void> {
       states: npcs.npcs.map((n) => n.state),
       director: { tension: director.tension, spawnRate: director.spawnRate }
     }),
+    setTime: (t: number) => {
+      if (dayNight) dayNight.time = Math.min(1, Math.max(0, t))
+      return dayNight?.moment ?? null
+    },
     atmosphere: () => ({
       timeOfDay: dayNight ? +dayNight.time.toFixed(3) : null,
       phase: dayNight ? dayNight.phase : null,

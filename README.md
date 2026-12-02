@@ -23,7 +23,11 @@ Terrain generated in Rust · physics in a worker · shaders written once in TSL 
 
 </div>
 
-![APEX — streamed procedural terrain](docs/assets/game.png)
+![APEX — golden hour over the streamed terrain](docs/assets/game.png)
+
+<p align="center"><em>Golden hour, and the same clearing at night — one 0..1 clock drives both.</em></p>
+
+<img src="docs/assets/night.png" alt="APEX at night" width="49%" /> <img src="docs/assets/landing.png" alt="APEX landing page" width="49%" />
 
 ---
 

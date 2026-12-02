@@ -290,6 +290,8 @@ Absolute numbers for this path need a quiet machine, and the docs say so rather 
 | medium | 1024 | 60 m | 38 against 80 | **pass** |
 | high | 2048 | 80 m | not measurable here | — |
 
+**Grading.** Eleven keyframes carry sun colour, key intensity, sky colour and exposure across the day. The first pass was too dark to play at golden hour and at night: the fill followed daylight down to 0.18 and the night key was 0.05. The fill now floors at 0.62 and the night key is a 0.28 cool moon.
+
 **Light.** Sun elevation is damped to a 45° maximum, key intensity runs 0.10 → 2.15 across the day, and the hemisphere fill runs 0.24 → 1.12 with a warm ground colour. The ratio between key and fill is what gives a surface a lit side and a shaded side; both were too close before, which is why every slope read the same.
 
 The cost is one extra render pass over the casters, and it buys the depth cue the whole scene was missing. A 512 map over a 40 m frustum around the player is legible; the same map over 200 m would be mush, which is why the frustum follows the player rather than covering the world.
