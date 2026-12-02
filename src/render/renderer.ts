@@ -142,7 +142,7 @@ export async function createRenderer(
 
 function configure(renderer: { toneMapping: THREE.ToneMapping; toneMappingExposure: number }): void {
   renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.05
+  renderer.toneMappingExposure = 0.92
 }
 
 /** Minimal structural types: WebGPU is present in Chrome but not in every TS lib. */

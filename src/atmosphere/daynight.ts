@@ -62,11 +62,11 @@ export class DayNight {
 
     // Sun follows its own direction, at a fixed distance from the player.
     sun.position.copy(dir).multiplyScalar(180)
-    sun.intensity = 0.15 + daylight * 2.2
+    sun.intensity = 0.12 + daylight * 1.55
     this.colour.setHSL(0.09 + (1 - daylight) * 0.02, 0.55 - daylight * 0.35, 0.55 + daylight * 0.25)
     sun.color.copy(this.colour)
 
-    hemi.intensity = 0.18 + daylight * 1.0
+    hemi.intensity = 0.14 + daylight * 0.62
 
     // Sky and fog share one colour, which is what stops the horizon showing a
     // seam where the terrain ends and the dome begins.

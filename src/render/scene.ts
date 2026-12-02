@@ -77,14 +77,14 @@ function buildSkyDome(): THREE.Mesh {
 }
 
 function addLights(scene: THREE.Scene): void {
-  const hemi = new THREE.HemisphereLight(0x9dc4e0, 0x0a1014, 1.15)
+  const hemi = new THREE.HemisphereLight(0x9dc4e0, 0x0a1014, 0.8)
   scene.add(hemi)
 
-  const key = new THREE.DirectionalLight(0xffe6c4, 2.1)
+  const key = new THREE.DirectionalLight(0xffe6c4, 1.6)
   key.position.set(70, 110, 45)
   scene.add(key)
 
-  const rim = new THREE.DirectionalLight(0x2fd0c0, 0.7)
+  const rim = new THREE.DirectionalLight(0x2fd0c0, 0.45)
   rim.position.set(-60, 30, -80)
   scene.add(rim)
 }

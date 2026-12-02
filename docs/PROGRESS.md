@@ -4,6 +4,16 @@ A running record of what was built, what was measured, and what was learned. New
 
 ---
 
+## 2026-12-02 — Ocean: a displaced wave field
+
+**Built.** Four crossing wave trains displace the surface in the vertex shader; the normal is the analytic derivative of the same four, so lighting follows the shape. Foam on the crests only, deep-to-shallow colour by height, and the mesh follows the player while the waves stay anchored to world coordinates.
+
+**Fixed by looking.** Foam covered the whole sea (threshold at half the wave height); the whole world was blown out (sun 2.35 + exposure 1.05 on 0.28 grey rock). Both were only visible in a screenshot.
+
+**Measured.** 0.00 ms of CPU per frame — it is all vertex work · 128² to 240² quads by preset · draw calls 19–20 · 93 K triangles.
+
+---
+
 ## 2026-12-02 — Batch 2 remainder: scatter
 
 **Built.** 630 conifers and rocks placed by rejection sampling on the same height function the renderer draws and the physics worker collides against: no tree floats, none grows in the sea, none grows on a cliff. Two draw calls. Rebuilt when the player travels 120 m.
@@ -27,6 +37,16 @@ A running record of what was built, what was measured, and what was learned. New
 **Measured.** Lead 0.72 m at 60 ms · residual 2.5 × 10⁻⁷ m mean, 4.8 × 10⁻⁷ m max over 10 snapshots and 65 inputs.
 
 **Not built.** A hosted shard and delta world sync. The transport is an interface with one implementation; a WebSocket is one more class.
+
+---
+
+## 2026-12-02 — Ocean: a displaced wave field
+
+**Built.** Four crossing wave trains displace the surface in the vertex shader; the normal is the analytic derivative of the same four, so lighting follows the shape. Foam on the crests only, deep-to-shallow colour by height, and the mesh follows the player while the waves stay anchored to world coordinates.
+
+**Fixed by looking.** Foam covered the whole sea (threshold at half the wave height); the whole world was blown out (sun 2.35 + exposure 1.05 on 0.28 grey rock). Both were only visible in a screenshot.
+
+**Measured.** 0.00 ms of CPU per frame — it is all vertex work · 128² to 240² quads by preset · draw calls 19–20 · 93 K triangles.
 
 ---
 

@@ -234,6 +234,21 @@ Two numbers come out of the harness, and only one of them is about correctness.
 | Triangles | — | 28.3 K total scene | **pass** |
 | Per-instance culling | from `InstancedMesh2` | **not available** — see DECISIONS D13 | **not met** |
 
+## Ocean — wave field
+
+| Gate | Target | Measured | Status |
+| :--- | :--- | :--- | :--- |
+| Displaced surface | waves, not a texture | 4 crossing trains, vertex-displaced | **pass** |
+| Lighting follows the shape | analytic normals | normal is the derivative of the same 4 trains | **pass** |
+| Cost | < 1 ms | **0.00 ms** (all work is in the vertex stage) | **pass** |
+| Tessellation | resolves a swell | 128² quads on low, 240² on high | **pass** |
+| FFT | Blueprint target | not built — 4 sine trains, not a spectrum | **not met** |
+
+### Two tuning bugs found by looking
+
+- **Foam everywhere.** The crest threshold sat at half the wave height, so most of the surface took foam colour and the sea rendered as a white sheet. Raised to the top ~20% of a crest.
+- **Everything blown out.** Rock at 0.28 grey under 2.35 sun intensity and ACES exposure 1.05 read as white. Sun dropped to 1.55, exposure to 0.92, rock darkened — contrast returned without touching a single material's base colour except rock.
+
 ## The full ledger
 
 | Phase | Metric | Status |

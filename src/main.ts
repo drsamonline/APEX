@@ -122,7 +122,12 @@ async function main(): Promise<void> {
     ? new DayNight({ sun, hemi, scene: sceneBundle.scene, sky })
     : null
 
-  const water = await createWater(bundle.nodeBased)
+  // Enough quads that a 50 m swell is resolved even on the low preset.
+  const waterSegments = quality === 'high' ? 240 : quality === 'medium' ? 176 : 128
+  const water = await createWater(bundle.nodeBased, {
+    segments: waterSegments,
+    amplitude: quality === 'low' ? 0.6 : 1
+  })
   sceneBundle.scene.add(water.mesh)
 
   // Vegetation and rock scatter. InstancedMesh2 gives per-instance culling, so
