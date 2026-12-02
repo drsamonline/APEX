@@ -28,6 +28,8 @@ export class PhysicsClient {
   terrainBuildMs = 0
   terrainBackend: 'wasm' | 'ts' = 'ts'
   terrainBuilds = 0
+  activeBodies = 0
+  sleepingBodies = 0
   /** Round-trip time of the most recent completed step, milliseconds. */
   rttMs = 0
   /** Worker-side cost of the most recent step, milliseconds. */
@@ -143,6 +145,8 @@ export class PhysicsClient {
         this.state.grounded = msg.grounded
         this.stepMs = msg.stepMs
         this.terrainBuilds = msg.terrainBuilds
+        this.activeBodies = msg.activeBodies
+        this.sleepingBodies = msg.sleepingBodies
         break
       }
       case 'error':

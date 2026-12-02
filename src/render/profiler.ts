@@ -20,6 +20,10 @@ export interface ProfilerSample {
   drawCallBudget: number
   chunks: number
   chunkBuildMs: number
+  anim: string
+  activeBodies: number
+  sleepingBodies: number
+  jitterMm: number
 }
 
 export class Profiler {
@@ -42,7 +46,10 @@ export class Profiler {
       tris: get('m-tris'),
       steps: get('m-steps'),
       chunks: get('m-chunks'),
-      chunkms: get('m-chunkms')
+      chunkms: get('m-chunkms'),
+      anim: get('m-anim'),
+      bodies: get('m-bodies'),
+      jitter: get('m-jitter')
     }
     this.bar = get('m-bar')
   }
@@ -70,6 +77,9 @@ export class Profiler {
     this.set('steps', String(sample.steps))
     this.set('chunks', String(sample.chunks))
     this.set('chunkms', `${sample.chunkBuildMs.toFixed(2)} ms`, sample.chunkBuildMs <= 8 ? 'ok' : sample.chunkBuildMs <= 16 ? 'warn' : 'bad')
+    this.set('anim', sample.anim, 'ok')
+    this.set('bodies', `${sample.activeBodies} / ${sample.activeBodies + sample.sleepingBodies}`)
+    this.set('jitter', `${sample.jitterMm.toFixed(1)} mm`, sample.jitterMm <= 8 ? 'ok' : sample.jitterMm <= 30 ? 'warn' : 'bad')
 
     if (this.bar) {
       const ratio = Math.min(1, sample.frameMs / 16.67)

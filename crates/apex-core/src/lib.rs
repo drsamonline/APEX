@@ -69,6 +69,14 @@ pub struct Core {
     sprinting: bool,
     jumped: bool,
     frame: u32,
+    /// Seconds since the player was last grounded. Lets a jump land just after
+    /// walking off a ledge, which is the difference between "responsive" and
+    /// "it ate my input".
+    coyote: f32,
+    /// Seconds since jump was pressed. Lets a jump pressed just before landing
+    /// fire on contact instead of being swallowed.
+    jump_buffer: f32,
+    prev_jump: bool,
 }
 
 impl Default for Core {
@@ -95,6 +103,9 @@ impl Core {
             sprinting: false,
             jumped: false,
             frame: 0,
+            coyote: 0.0,
+            jump_buffer: 0.0,
+            prev_jump: false,
         }
     }
 
@@ -166,10 +177,31 @@ impl Core {
             if self.vy < TERMINAL_VELOCITY {
                 self.vy = TERMINAL_VELOCITY;
             }
-            if input & IN_JUMP != 0 && self.grounded {
+
+            // Coyote time and jump buffering. Both are short by design: long
+            // enough to forgive a frame of lateness, short enough that the
+            // player never feels the game jump for them.
+            const COYOTE: f32 = 0.12;
+            const BUFFER: f32 = 0.14;
+            let jump_now = input & IN_JUMP != 0;
+            if self.grounded {
+                self.coyote = COYOTE;
+            } else {
+                self.coyote = (self.coyote - dt).max(0.0);
+            }
+            if jump_now && !self.prev_jump {
+                self.jump_buffer = BUFFER;
+            } else {
+                self.jump_buffer = (self.jump_buffer - dt).max(0.0);
+            }
+            self.prev_jump = jump_now;
+
+            if self.jump_buffer > 0.0 && self.coyote > 0.0 {
                 self.vy = JUMP_VELOCITY;
                 self.grounded = false;
                 self.jumped = true;
+                self.coyote = 0.0;
+                self.jump_buffer = 0.0;
             }
         }
 
@@ -186,8 +218,11 @@ impl Core {
     /// Physics worker reports contact with the world.
     pub fn set_grounded(&mut self, grounded: bool) {
         self.grounded = grounded;
-        if grounded && self.vy < 0.0 {
-            self.vy = 0.0;
+        if grounded {
+            self.coyote = 0.12;
+            if self.vy < 0.0 {
+                self.vy = 0.0;
+            }
         }
     }
 

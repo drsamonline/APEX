@@ -113,13 +113,29 @@ The CI-built module was pulled back down and loaded to confirm terrain generatio
 | Triangles | 14.9K |
 | Rust tests in CI | 17 passing across the four crates |
 
+## Batch 3 gates
+
+| Gate | Target | Measured | Status |
+| :--- | :--- | :--- | :--- |
+| Step/render jitter | none perceptible | **1.45 mm** sprinting, **2.04 mm** flying (peak 8.3 mm) | **pass** |
+| Main-thread physics | ≈ 0 | 0 ms — all of it in the worker | **pass** |
+| Physics activation | distant bodies idle | 48 active near spawn → **0 active / 48 sleeping** after a 1.5 km teleport | **pass** |
+| Animation states | driven by the core | 7 states, cross-faded, transitions observed: `air → sprint → air → fly` | **pass** |
+| Draw calls | < 100 | 15 p50, 19 max | **pass** |
+
+### How jitter is measured
+
+Not by eye. Each frame compares how far the rendered position moved against how far the simulation says it moved, and averages the disagreement over 120 frames. A teleport or an origin rebase moves both by metres in one frame, so those are detected as discontinuities and excluded rather than averaged in.
+
+The floor is set by interpolation, not by the simulation: the renderer lerps towards the worker's latest transform, so a few millimetres of lag is expected and correct. A stutter shows up as tens of millimetres and the number says so.
+
 ## The full ledger
 
 | Phase | Metric | Status |
 | :--- | :--- | :--- |
 | 1. Rendering spine | CPU < 8 ms, draws < 100 desktop | measured, see above |
 | 2. World | 60 FPS across biomes, no chunk spike > 20 ms | not started |
-| 3. Physics | no step/render jitter, main-thread physics ≈ 0 | worker in place, jitter unmeasured |
+| 3. Physics | no step/render jitter, main-thread physics ≈ 0 | **measured**: 1.45–2.04 mm |
 | 4. VFX | 100K particles @ 60 FPS, no effect > 2 ms | not started |
 | 5. Atmosphere | no single effect > 1 ms, mobile disables clouds | not started |
 | 6. Hardening | 60 FPS desktop, 30 FPS mobile, cold start < 15 s | not started |

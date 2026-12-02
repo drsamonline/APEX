@@ -4,6 +4,21 @@ A running record of what was built, what was measured, and what was learned. New
 
 ---
 
+## 2026-12-02 — Batch 3, character feel
+
+**Built.**
+
+- Coyote time (0.12 s) and jump buffering (0.14 s) in both cores, mirrored exactly and covered by the parity test. A jump pressed a frame early or late now lands.
+- Animation state machine: seven named states (`idle`, `walk`, `run`, `sprint`, `air`, `fly`, `land`) cross-faded at 12/s, driven by the state bitmask the core already emits.
+- 48 dynamic crates with a 55 m activation radius: woken near the player, slept outside it, with 15% hysteresis so a body on the boundary cannot flicker.
+- Jitter meter: per-frame disagreement between rendered and simulated position, with teleports and rebases excluded as discontinuities.
+
+**Measured.** Jitter 1.45 mm sprinting, 2.04 mm flying, peak 8.3 mm · 0 active / 48 sleeping after a 1.5 km teleport · 15 draw calls · no page errors.
+
+**Note on CCD.** Rapier's kinematic character controller resolves movement with a shape cast every step, so at the flight ceiling (26 m/s) the capsule advances 0.43 m per tick — well inside its own radius. Dynamic-body CCD is not needed for the player and is not enabled.
+
+---
+
 ## 2026-12-02 — mining pass and persistence
 
 **Read.** 204 repositories scanned; 16 cloned and read in full — `eldervale`, `neon-engine`, `game-kit`, `audio-kit`, `art-kit`, `motion-kit`, `ml-kit`, `frame-kit`, `export-kit`, `ui-kit`, `Hellgate`, `INDIA`, `neon-games`, `aethelgard-rpg-engine`, `dance-fight`, `retro-strike`.

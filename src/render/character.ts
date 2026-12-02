@@ -42,9 +42,15 @@ export interface CharacterState {
   vertical: number
 }
 
+export type AnimState = 'idle' | 'walk' | 'run' | 'sprint' | 'air' | 'fly' | 'land'
+
 export interface Character {
   group: THREE.Group
   update(dt: number, state: CharacterState): void
+  /** The state the machine settled on this frame, for the HUD and for tests. */
+  readonly state: AnimState
+  /** Blend weight per state, 0..1, always summing to 1. */
+  readonly weights: Readonly<Record<AnimState, number>>
   dispose(): void
 }
 
@@ -121,13 +127,51 @@ export function createCharacter(palette: CharacterPalette = PORTRAIT_PALETTE): C
   }
 
   // --- animation state ----------------------------------------------------
+  // A small state machine, not a pile of lerps. Each state owns a pose; the
+  // machine cross-fades between them so a sprint out of a landing reads as one
+  // movement instead of two poses fighting.
   let gait = 0
   let time = 0
   let lean = 0
   let flyBlend = 0
+  let current: AnimState = 'idle'
+  let landTimer = 0
+  const blend: Record<AnimState, number> = {
+    idle: 1,
+    walk: 0,
+    run: 0,
+    sprint: 0,
+    air: 0,
+    fly: 0,
+    land: 0
+  }
+
+  const pickState = (state: CharacterState): AnimState => {
+    if (state.flying) return 'fly'
+    if (!state.grounded) return landTimer > 0 ? 'land' : 'air'
+    if (state.speed < 0.4) return 'idle'
+    if (state.speed < 3.2) return 'walk'
+    if (state.speed < 7.4) return 'run'
+    return 'sprint'
+  }
 
   const update = (dt: number, state: CharacterState): void => {
     time += dt
+    if (landTimer > 0) landTimer = Math.max(0, landTimer - dt)
+
+    const previous = current
+    current = pickState(state)
+    if (current === 'land' && previous !== 'land') landTimer = 0.16
+
+    // Cross-fade: the new state rises at 12/s, everything else decays at 10/s.
+    const rise = Math.min(1, dt * 12)
+    for (const key of Object.keys(blend) as AnimState[]) {
+      const target = key === current ? 1 : 0
+      blend[key] += (target - blend[key]) * rise
+    }
+    const total = (Object.values(blend) as number[]).reduce((a, b) => a + b, 0) || 1
+    for (const key of Object.keys(blend) as AnimState[]) blend[key] /= total
+
     const runBlend = Math.min(1, state.speed / 6.5)
     flyBlend += ((state.flying ? 1 : 0) - flyBlend) * Math.min(1, dt * 6)
     const airborne = state.grounded ? 0 : Math.min(1, Math.abs(state.vertical) / 6)
@@ -159,6 +203,8 @@ export function createCharacter(palette: CharacterPalette = PORTRAIT_PALETTE): C
     inner.rotation.x = lean
   }
 
+  const weights = blend as Readonly<Record<AnimState, number>>
+
   const dispose = (): void => {
     body.geometry.dispose()
     bodyMaterial.dispose()
@@ -166,7 +212,17 @@ export function createCharacter(palette: CharacterPalette = PORTRAIT_PALETTE): C
     for (const m of [armL, armR, legL, legR]) m.geometry.dispose()
   }
 
-  return { group, update, dispose }
+  return {
+    group,
+    update,
+    get state() {
+      return current
+    },
+    get weights() {
+      return weights
+    },
+    dispose
+  }
 }
 
 /** Give a geometry a flat vertex colour and drop uv, so everything can merge. */

@@ -45,6 +45,24 @@ let terrainBuilds = 0
 let terrainBuildMs = 0
 let propBodies: RAPIER.RigidBody[] = []
 
+/**
+ * Dynamic props and their activation radius.
+ *
+ * Rapier has no per-body "skip this step": every body in the world is stepped.
+ * The cheap approximation that actually works is sleeping — a body that is far
+ * from the player is put to sleep, which costs no solver work and keeps its
+ * transform frozen until it is woken. That is the physics LOD the Blueprint
+ * asks for, expressed in the one mechanism Rapier gives us.
+ */
+interface DynamicProp {
+  body: RAPIER.RigidBody
+  awake: boolean
+}
+let dynamicProps: DynamicProp[] = []
+let activeBodies = 0
+let sleepingBodies = 0
+const ACTIVATION_RADIUS = 55
+
 function quat(yaw: number, tilt: number): { x: number; y: number; z: number; w: number } {
   const hy = yaw * 0.5
   const hx = tilt * 0.5
@@ -106,6 +124,69 @@ function ensureTerrain(px: number, pz: number): void {
   buildTerrain(Math.round(px / cell) * cell, Math.round(pz / cell) * cell)
 }
 
+function buildDynamicProps(): void {
+  if (!world) return
+  const rng = { s: 0x51ed270b }
+  const rand = (): number => {
+    // xorshift32, matching world/rng.ts so the layout is reproducible
+    rng.s ^= rng.s << 13
+    rng.s >>>= 0
+    rng.s ^= rng.s >>> 17
+    rng.s ^= rng.s << 5
+    rng.s >>>= 0
+    return rng.s / 4294967296
+  }
+  for (let i = 0; i < 48; i++) {
+    const a = rand() * Math.PI * 2
+    const r = 6 + rand() * 46
+    const x = spawn.x + Math.cos(a) * r
+    const z = spawn.z + Math.sin(a) * r
+    const half = 0.28 + rand() * 0.22
+    const y = groundY(x, z) + half + 0.6 + rand() * 2
+    const body = world.createRigidBody(
+      RAPIER.RigidBodyDesc.dynamic()
+        .setTranslation(x, y, z)
+        .setLinearDamping(0.12)
+        .setAngularDamping(0.4)
+    )
+    world.createCollider(
+      RAPIER.ColliderDesc.cuboid(half, half, half).setDensity(180).setFriction(0.85).setRestitution(0.12),
+      body
+    )
+    dynamicProps.push({ body, awake: true })
+  }
+  activeBodies = dynamicProps.length
+}
+
+/**
+ * Wake what is near the player, sleep what is not. Called once per fixed step.
+ * The hysteresis (wake inside R, sleep outside 1.15 R) stops a body on the
+ * boundary from flickering between states every frame.
+ */
+function updateActivation(px: number, pz: number): void {
+  let awake = 0
+  for (const prop of dynamicProps) {
+    const t = prop.body.translation()
+    const d = Math.hypot(t.x - px, t.z - pz)
+    if (d < ACTIVATION_RADIUS) {
+      if (!prop.awake) {
+        prop.body.wakeUp()
+        prop.awake = true
+      }
+      awake++
+    } else if (d > ACTIVATION_RADIUS * 1.15) {
+      if (prop.awake) {
+        prop.body.sleep()
+        prop.awake = false
+      }
+    } else if (prop.awake) {
+      awake++
+    }
+  }
+  activeBodies = awake
+  sleepingBodies = dynamicProps.length - awake
+}
+
 function buildProps(): void {
   if (!world) return
   for (const rb of propBodies) world.removeRigidBody(rb)
@@ -135,6 +216,7 @@ async function init(initSeed: number, gravity: number, baseUrl: string): Promise
 
   buildTerrain(spawn.x, spawn.z)
   buildProps()
+  buildDynamicProps()
 
   body = world.createRigidBody(
     RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(spawn.x, spawn.y, spawn.z)
@@ -180,6 +262,7 @@ function step(seq: number, dt: number, dx: number, dy: number, dz: number): void
 
   const p = body.translation()
   ensureTerrain(p.x, p.z)
+  updateActivation(p.x, p.z)
 
   if (p.y < -400) {
     body.setTranslation({ x: spawn.x, y: spawn.y, z: spawn.z }, true)
@@ -196,7 +279,9 @@ function step(seq: number, dt: number, dx: number, dy: number, dz: number): void
     z: body.translation().z,
     grounded: lastGrounded,
     stepMs: performance.now() - t0,
-    terrainBuilds
+    terrainBuilds,
+    activeBodies,
+    sleepingBodies
   })
 }
 
@@ -219,6 +304,10 @@ function rebase(dx: number, dz: number, seq: number): void {
     const p = rb.translation()
     rb.setTranslation({ x: p.x - dx, y: p.y, z: p.z - dz }, true)
   }
+  for (const prop of dynamicProps) {
+    const p = prop.body.translation()
+    prop.body.setTranslation({ x: p.x - dx, y: p.y, z: p.z - dz }, true)
+  }
 
   scope.postMessage({
     type: 'state',
@@ -228,7 +317,9 @@ function rebase(dx: number, dz: number, seq: number): void {
     z: body.translation().z,
     grounded: lastGrounded,
     stepMs: 0,
-    terrainBuilds
+    terrainBuilds,
+    activeBodies,
+    sleepingBodies
   })
 }
 
@@ -258,7 +349,9 @@ scope.onmessage = (event: MessageEvent<ToWorker>): void => {
             z: spawn.z,
             grounded: false,
             stepMs: 0,
-            terrainBuilds
+            terrainBuilds,
+            activeBodies,
+            sleepingBodies
           })
         }
         break
@@ -273,6 +366,7 @@ scope.onmessage = (event: MessageEvent<ToWorker>): void => {
         body.setTranslation({ x: msg.x, y, z: msg.z }, true)
         body.setNextKinematicTranslation({ x: msg.x, y, z: msg.z })
         ensureTerrain(msg.x, msg.z)
+        updateActivation(msg.x, msg.z)
         scope.postMessage({
           type: 'state',
           seq: msg.seq,
@@ -281,7 +375,9 @@ scope.onmessage = (event: MessageEvent<ToWorker>): void => {
           z: msg.z,
           grounded: false,
           stepMs: 0,
-          terrainBuilds
+          terrainBuilds,
+          activeBodies,
+          sleepingBodies
         })
         break
       }

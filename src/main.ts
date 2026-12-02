@@ -13,6 +13,7 @@ import { loadWasmCore } from './sim/wasm-core'
 import { runParityCheck } from './sim/parity'
 import { FIXED_DT, SX, SY, SZ, SVX, SVY, SVZ, SBITS, STATE, STATE_LEN, type SimCore } from './sim/types'
 import { Metrics } from './metrics/collector'
+import { JitterMeter } from './metrics/jitter'
 import { TerrainStreamer } from './world/terrain'
 import { loadTerrainSource } from './world/terrain-source'
 import { SaveSystem, emptySave } from './core/save'
@@ -94,6 +95,7 @@ async function main(): Promise<void> {
   const profiler = new Profiler(document.getElementById('hud') as HTMLElement)
   const input = new InputState(canvas)
   const metrics = new Metrics(16.67)
+  const jitter = new JitterMeter()
   const clock = new FixedStepClock(60)
 
   // Audio needs a user gesture before it may start. Any key or click will do.
@@ -136,6 +138,7 @@ async function main(): Promise<void> {
     originX = nx
     originZ = nz
     rebases++
+    jitter.reset()
     streamer.rebase(dx, dz)
     physics.rebase(dx, dz)
     sceneBundle.obstacles.position.set(-originX, 0, -originZ)
@@ -174,6 +177,7 @@ async function main(): Promise<void> {
       sim.reset()
       physics.reset()
       metrics.reset()
+      jitter.reset()
       firstSync = true
     }
   })
@@ -217,6 +221,9 @@ async function main(): Promise<void> {
 
     const px = sceneBundle.player.position.x
     const pz = sceneBundle.player.position.z
+
+    // Step-versus-render disagreement, in metres. Batch 3's gate.
+    jitter.push(px, pz, physics.state.x, physics.state.z)
 
     // --- floating origin ---
     if (Math.abs(px + originX) > REBASE_DISTANCE || Math.abs(pz + originZ) > REBASE_DISTANCE) {
@@ -279,7 +286,11 @@ async function main(): Promise<void> {
         steps,
         drawCallBudget: budget,
         chunks: streamer.stats.resident,
-        chunkBuildMs: streamer.stats.lastBuildMs
+        chunkBuildMs: streamer.stats.lastBuildMs,
+        anim: sceneBundle.character.state,
+        activeBodies: physics.activeBodies,
+        sleepingBodies: physics.sleepingBodies,
+        jitterMm: jitter.mean * 1000
       },
       now
     )
@@ -346,11 +357,15 @@ async function main(): Promise<void> {
       sim.reset()
       physics.reset()
       metrics.reset()
+      jitter.reset()
       firstSync = true
     },
     stop: () => cancelAnimationFrame(raf),
     parity: () => runParityCheck(),
     audio: () => ({ muted: sfx.muted, bed: audio.currentBed, tension: sfx.tension }),
+    anim: () => ({ state: sceneBundle.character.state, weights: { ...sceneBundle.character.weights } }),
+    jitter: () => ({ meanMm: jitter.mean * 1000, peakMm: jitter.peak * 1000 }),
+    bodies: () => ({ active: physics.activeBodies, sleeping: physics.sleepingBodies }),
     debug: { scene: sceneBundle.scene, renderer: bundle.renderer, physics, sim, streamer }
   }
 

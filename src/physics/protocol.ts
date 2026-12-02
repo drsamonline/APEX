@@ -62,6 +62,10 @@ export interface StateMessage {
   stepMs: number
   /** How many times the terrain heightfield has been rebuilt. */
   terrainBuilds: number
+  /** Dynamic bodies currently simulated. */
+  activeBodies: number
+  /** Dynamic bodies parked outside the activation radius. */
+  sleepingBodies: number
 }
 
 export interface ErrorMessage {

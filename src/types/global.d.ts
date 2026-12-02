@@ -25,6 +25,9 @@ declare global {
       reset: () => void
       stop: () => void
       audio: () => { muted: boolean; bed: string | null; tension: number }
+      anim: () => { state: string; weights: Record<string, number> }
+      jitter: () => { meanMm: number; peakMm: number }
+      bodies: () => { active: number; sleeping: number }
       parity: () => Promise<{
         ok: boolean
         reason?: string

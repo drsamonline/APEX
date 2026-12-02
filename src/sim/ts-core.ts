@@ -41,6 +41,11 @@ export class TsCore implements SimCore {
   sprinting = false
   jumped = false
   frame = 0
+  /** Seconds since the player was last grounded — see the Rust core. */
+  coyote = 0
+  /** Seconds since jump was pressed. */
+  jumpBuffer = 0
+  private prevJump = false
 
   tick(input: number, yaw: number, dt: number): void {
     this.yaw = yaw
@@ -89,10 +94,23 @@ export class TsCore implements SimCore {
     } else {
       this.vy += GRAVITY * dt
       if (this.vy < TERMINAL_VELOCITY) this.vy = TERMINAL_VELOCITY
-      if (input & INPUT.JUMP && this.grounded) {
+
+      // Coyote time and jump buffering — mirrors the Rust core exactly.
+      const COYOTE = 0.12
+      const BUFFER = 0.14
+      const jumpNow = (input & INPUT.JUMP) !== 0
+      if (this.grounded) this.coyote = COYOTE
+      else this.coyote = Math.max(0, this.coyote - dt)
+      if (jumpNow && !this.prevJump) this.jumpBuffer = BUFFER
+      else this.jumpBuffer = Math.max(0, this.jumpBuffer - dt)
+      this.prevJump = jumpNow
+
+      if (this.jumpBuffer > 0 && this.coyote > 0) {
         this.vy = JUMP_VELOCITY
         this.grounded = false
         this.jumped = true
+        this.coyote = 0
+        this.jumpBuffer = 0
       }
     }
 
@@ -107,7 +125,10 @@ export class TsCore implements SimCore {
 
   setGrounded(grounded: boolean): void {
     this.grounded = grounded
-    if (grounded && this.vy < 0) this.vy = 0
+    if (grounded) {
+      this.coyote = 0.12
+      if (this.vy < 0) this.vy = 0
+    }
   }
 
   setPosition(x: number, y: number, z: number): void {
@@ -153,6 +174,9 @@ export class TsCore implements SimCore {
     this.sprinting = false
     this.jumped = false
     this.frame = 0
+    this.coyote = 0
+    this.jumpBuffer = 0
+    this.prevJump = false
   }
 
   checksum(): number {
