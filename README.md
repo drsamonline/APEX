@@ -54,7 +54,7 @@ Terrain generated in Rust · physics in a worker · shaders written once in TSL 
 | Gate | Target | Measured | |
 | :--- | :--- | :--- | :--- |
 | Main-thread CPU | < 8 ms | **2.8 ms** p50 | pass |
-| Draw calls | < 100 | **10–24** | pass |
+| Draw calls | < 100 | **14–29** (17 on mobile) | pass |
 | Terrain ↔ physics | < 1 m | **0.11 m** | pass |
 | Rust ↔ TypeScript parity | — | **5.95e-5** over 600 ticks | pass |
 | Chunk load | no frame > 20 ms | 2–8 ms typical, 42 ms worst | **unverified** |
@@ -131,6 +131,7 @@ crates/
 | [ABI.md](docs/ABI.md) | Simulation ABI and worker protocol |
 | [REPOS.md](docs/REPOS.md) | Every upstream repo, verified: licence, stars, verdict |
 | [MINING.md](docs/MINING.md) | 204 repositories scanned: what was taken, what is queued, what was rejected |
+| [AUDIT.md](docs/AUDIT.md) | Post-build pass over code, links and numbers |
 
 ## Status
 

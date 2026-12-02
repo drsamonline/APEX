@@ -31,7 +31,10 @@ export const MISSIONS: Mission[] = [
     id: 'first-contact',
     title: 'First Contact',
     brief: 'Walk into the settlement and see who notices.',
-    triggers: [{ kind: 'enter-radius', x: 0, z: 0, radius: 45 }],
+    // Coordinates are offsets from the spawn, not world positions: the spawn is
+    // chosen by a terrain search, so a hard-coded world position would point at
+    // ground the player may never be near.
+    triggers: [{ kind: 'enter-radius', x: 0, z: -70, radius: 40 }],
     reward: { xp: 120 }
   },
   {
@@ -71,6 +74,13 @@ export interface MissionContext {
 }
 
 export class MissionRuntime {
+  /** Spawn point that trigger coordinates are measured from. */
+  private origin: { x: number; z: number }
+
+  constructor(origin: { x: number; z: number } = { x: 0, z: 0 }) {
+    this.origin = origin
+  }
+
   readonly state: MissionRuntimeState = {
     index: 0,
     progress: 0,
@@ -92,8 +102,8 @@ export class MissionRuntime {
 
     switch (trigger.kind) {
       case 'enter-radius': {
-        const dx = context.player.x - (trigger.x ?? 0)
-        const dz = context.player.z - (trigger.z ?? 0)
+        const dx = context.player.x - (this.origin.x + (trigger.x ?? 0))
+        const dz = context.player.z - (this.origin.z + (trigger.z ?? 0))
         const distance = Math.hypot(dx, dz)
         this.state.progress = Math.max(0, Math.min(1, 1 - distance / (trigger.radius ?? 45)))
         if (distance <= (trigger.radius ?? 45)) this.complete(mission)

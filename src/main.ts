@@ -129,7 +129,7 @@ async function main(): Promise<void> {
   sceneBundle.scene.add(npcs.mesh)
 
   const director = new Director()
-  const missions = new MissionRuntime()
+  const missions = new MissionRuntime({ x: spawn.x, z: spawn.z })
   missions.onComplete = (mission) => {
     toast(`mission complete — ${mission.title}`)
     sfx.play('spawn')

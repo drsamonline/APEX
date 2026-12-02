@@ -1,5 +1,10 @@
 /**
- * Batch 2 — instanced vegetation and prop scatter. STUB.
+ * Batch 2 — instanced vegetation and prop scatter. STUB, NOT WIRED.
+ *
+ * Deliberately left out of the build: scattering boxes on a hillside proves
+ * nothing about the pipeline, and there are no vegetation models to scatter
+ * until the asset pass. It is kept as the seam, and `npm run audit` lists it as
+ * the one open item from Batch 2.
  *
  * Uses `@three.ez/instanced-mesh` (InstancedMesh2) for per-instance frustum
  * culling, per-instance LOD, a dynamic BVH for raycasting and shadow LOD — none

@@ -20,6 +20,7 @@ Everything a session needs to pick this project up without the conversation that
 | [DECISIONS.md](DECISIONS.md) | before changing architecture | Twelve numbered decisions, each with the reasoning and the trigger to revisit |
 | [ABI.md](ABI.md) | touching sim or worker | State block layout, input and state bits, worker protocol, determinism |
 | [REPOS.md](REPOS.md) | adding a dependency | Every upstream repo, verified: licence, stars, verdict |
+| [AUDIT.md](AUDIT.md) | before a release | What was checked, what was found, what was fixed, what is accepted |
 | [MINING.md](MINING.md) | before writing anything new | 204 repositories scanned: adopted, queued with a target batch, rejected with a reason |
 
 ## The one rule that governs all of them
