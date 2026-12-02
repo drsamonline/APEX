@@ -44,10 +44,19 @@ export class DayNight {
     return 'day'
   }
 
-  /** Where the sun is, as a unit vector. Used by the sky, the water and the rain. */
+  /**
+   * Where the sun is, as a unit vector. Used by the sky, the water and the rain.
+   *
+   * The vertical component is damped so the sun tops out around 45° rather than
+   * passing overhead. A high sun lights every slope almost equally and the
+   * terrain loses its form; a lower one gives long shading gradients and longer
+   * shadows, which is most of what makes a hillside read as a hillside.
+   */
   direction(): THREE.Vector3 {
     const angle = (this.time - 0.25) * Math.PI * 2
-    return this.sunDir.set(Math.cos(angle) * 0.8, Math.sin(angle), Math.cos(angle) * 0.35).normalize()
+    return this.sunDir
+      .set(Math.cos(angle) * 0.85, Math.sin(angle) * 0.72, Math.cos(angle) * 0.38)
+      .normalize()
   }
 
   update(dt: number): void {
@@ -62,11 +71,16 @@ export class DayNight {
 
     // Sun follows its own direction, at a fixed distance from the player.
     sun.position.copy(dir).multiplyScalar(180)
-    sun.intensity = 0.12 + daylight * 1.55
-    this.colour.setHSL(0.09 + (1 - daylight) * 0.02, 0.55 - daylight * 0.35, 0.55 + daylight * 0.25)
+    // A stronger key against a stronger sky fill: the contrast between the two
+    // is what gives a surface a lit side and a shaded side.
+    sun.intensity = 0.1 + daylight * 2.05
+
+    // Warm at the horizon, neutral at noon. A permanently warm key makes every
+    // surface the same colour as the light and flattens the palette.
+    this.colour.setHSL(0.085 + daylight * 0.05, 0.42 - daylight * 0.3, 0.6 + daylight * 0.14)
     sun.color.copy(this.colour)
 
-    hemi.intensity = 0.14 + daylight * 0.62
+    hemi.intensity = 0.24 + daylight * 0.88
 
     // Sky and fog share one colour, which is what stops the horizon showing a
     // seam where the terrain ends and the dome begins.

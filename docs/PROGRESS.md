@@ -4,6 +4,16 @@ A running record of what was built, what was measured, and what was learned. New
 
 ---
 
+## 2026-12-02 — Light
+
+**Built.** The key light sits lower — its vertical component is damped so the sun tops out around 45° instead of passing overhead — and it is neutral at noon and warm at the horizon rather than permanently warm. The hemisphere light is stronger and its ground colour is warm, because the terrain is: a cold bounce made every downward-facing surface read as dead. Rock was nudged warmer and exposure raised slightly.
+
+**Why.** A high, warm sun lights every slope almost equally. The terrain had no form because nothing on it was in shadow.
+
+**Measured.** 33 draw calls against a 50 budget · 60 K triangles · shading gradients now visible across every hillside in the frame.
+
+---
+
 ## 2026-12-02 — Readability
 
 **Built.**
@@ -132,6 +142,16 @@ The convention is now written down in DECISIONS D15: the figure faces -Z, the ca
 **Measured.** Lead 0.72 m at 60 ms · residual 2.5 × 10⁻⁷ m mean, 4.8 × 10⁻⁷ m max over 10 snapshots and 65 inputs.
 
 **Not built.** A hosted shard and delta world sync. The transport is an interface with one implementation; a WebSocket is one more class.
+
+---
+
+## 2026-12-02 — Light
+
+**Built.** The key light sits lower — its vertical component is damped so the sun tops out around 45° instead of passing overhead — and it is neutral at noon and warm at the horizon rather than permanently warm. The hemisphere light is stronger and its ground colour is warm, because the terrain is: a cold bounce made every downward-facing surface read as dead. Rock was nudged warmer and exposure raised slightly.
+
+**Why.** A high, warm sun lights every slope almost equally. The terrain had no form because nothing on it was in shadow.
+
+**Measured.** 33 draw calls against a 50 budget · 60 K triangles · shading gradients now visible across every hillside in the frame.
 
 ---
 

@@ -120,7 +120,7 @@ async function buildTslTerrain(): Promise<THREE.Material> {
   const sand = T.vec3(0.62, 0.56, 0.4)
   const grass = T.vec3(0.17, 0.28, 0.14)
   const forest = T.vec3(0.09, 0.18, 0.1)
-  const rock = T.vec3(0.21, 0.2, 0.21)
+  const rock = T.vec3(0.24, 0.21, 0.18)
   const snow = T.vec3(0.88, 0.91, 0.95)
 
   let colour = T.mix(sand, grass, T.smoothstep(2.0, 7.0, y))

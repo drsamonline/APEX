@@ -153,7 +153,7 @@ function configure(
   shadowMapSize = 0
 ): void {
   renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 0.92
+  renderer.toneMappingExposure = 0.96
   if (renderer.shadowMap) {
     renderer.shadowMap.enabled = shadowMapSize > 0
     renderer.shadowMap.type = THREE.PCFSoftShadowMap

@@ -80,10 +80,12 @@ function buildSkyDome(): THREE.Mesh {
 }
 
 function addLights(scene: THREE.Scene, shadowRadius: number): THREE.DirectionalLight {
-  const hemi = new THREE.HemisphereLight(0x9dc4e0, 0x0a1014, 0.8)
+    // Sky above, ground bounce below. The ground colour is warm because the
+  // terrain is; a cold bounce makes every downward-facing surface read as dead.
+  const hemi = new THREE.HemisphereLight(0x8ab4dc, 0x3b2f22, 1.0)
   scene.add(hemi)
 
-  const key = new THREE.DirectionalLight(0xffe6c4, 1.6)
+  const key = new THREE.DirectionalLight(0xffe6c4, 2.0)
   key.position.set(70, 110, 45)
   scene.add(key)
 
@@ -102,7 +104,7 @@ function addLights(scene: THREE.Scene, shadowRadius: number): THREE.DirectionalL
     key.shadow.normalBias = 0.6
   }
 
-  const rim = new THREE.DirectionalLight(0x2fd0c0, 0.45)
+  const rim = new THREE.DirectionalLight(0x2fd0c0, 0.3)
   rim.position.set(-60, 30, -80)
   scene.add(rim)
 
