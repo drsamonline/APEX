@@ -84,6 +84,9 @@ export interface Objective {
   hint: string
   distance: number | null
   progress: number
+  /** World position of the marker, when the objective has one. */
+  x: number | null
+  z: number | null
 }
 
 export interface MissionContext {
@@ -164,16 +167,20 @@ export class MissionRuntime {
     if (!mission) return null
     const trigger = mission.triggers[0]
     let distance: number | null = null
+    let x: number | null = null
+    let z: number | null = null
     if (trigger && trigger.kind === 'enter-radius') {
-      const dx = player.x - (this.origin.x + (trigger.x ?? 0))
-      const dz = player.z - (this.origin.z + (trigger.z ?? 0))
-      distance = Math.hypot(dx, dz)
+      x = this.origin.x + (trigger.x ?? 0)
+      z = this.origin.z + (trigger.z ?? 0)
+      distance = Math.hypot(player.x - x, player.z - z)
     }
     return {
       title: mission.title,
       hint: mission.brief,
       distance,
-      progress: this.state.progress
+      progress: this.state.progress,
+      x,
+      z
     }
   }
 

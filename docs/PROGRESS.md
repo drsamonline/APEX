@@ -4,6 +4,16 @@ A running record of what was built, what was measured, and what was learned. New
 
 ---
 
+## 2026-12-03 — A marker in the world
+
+**Built.** The active objective now has a beacon: a column of light at the marker with a turning ring at its base, both additive and depth-write-free so it reads through foliage without occluding anything. It fades out as the player arrives, so it does not wash the screen at the moment they reach it.
+
+**Why.** A number in the corner of the HUD tells you how far. A column of light tells you where. One of those is a game explaining itself; the other is a game asking you to read.
+
+**Measured.** Beacon visible at the active objective (38 m ahead), 32 draw calls against a 50 budget, no page errors.
+
+---
+
 ## 2026-12-03 — The mix follows the world
 
 **Built.**
@@ -177,6 +187,16 @@ The convention is now written down in DECISIONS D15: the figure faces -Z, the ca
 **Measured.** Lead 0.72 m at 60 ms · residual 2.5 × 10⁻⁷ m mean, 4.8 × 10⁻⁷ m max over 10 snapshots and 65 inputs.
 
 **Not built.** A hosted shard and delta world sync. The transport is an interface with one implementation; a WebSocket is one more class.
+
+---
+
+## 2026-12-03 — A marker in the world
+
+**Built.** The active objective now has a beacon: a column of light at the marker with a turning ring at its base, both additive and depth-write-free so it reads through foliage without occluding anything. It fades out as the player arrives, so it does not wash the screen at the moment they reach it.
+
+**Why.** A number in the corner of the HUD tells you how far. A column of light tells you where. One of those is a game explaining itself; the other is a game asking you to read.
+
+**Measured.** Beacon visible at the active objective (38 m ahead), 32 draw calls against a 50 budget, no page errors.
 
 ---
 

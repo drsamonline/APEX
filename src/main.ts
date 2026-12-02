@@ -29,6 +29,7 @@ import { DayNight } from './atmosphere/daynight'
 import { Weather, type WeatherKind } from './atmosphere/weather'
 import { createWater } from './render/water'
 import { createPost } from './render/post'
+import { createMarker } from './render/marker'
 import { PowerRuntime } from './vfx/powers'
 import { NpcManager } from './ai/npcs'
 import { Director } from './ai/brain'
@@ -125,6 +126,9 @@ async function main(): Promise<void> {
 
   // Enough quads that a 50 m swell is resolved even on the low preset.
   // Spectrum size, not tessellation: the plane gets one quad per spectrum cell.
+  const marker = await createMarker(bundle.nodeBased)
+  sceneBundle.scene.add(marker.group)
+
   const water = await createWater(bundle.nodeBased, {
     size: quality === 'high' ? 128 : quality === 'medium' ? 64 : 32,
     amplitude: quality === 'low' ? 0.7 : 1,
@@ -468,6 +472,15 @@ async function main(): Promise<void> {
       defeated: npcs.knockedOut,
       dt
     })
+    // Point the beacon at the active objective, in world coordinates.
+    const objective = missions.objective({ x: px + originX, z: pz + originZ })
+    if (objective && objective.x !== null && objective.z !== null) {
+      marker.setTarget(objective.x, objective.z, groundY(objective.x, objective.z))
+    } else {
+      marker.setTarget(null, null, 0)
+    }
+    marker.update(dt, { x: px + originX, z: pz + originZ })
+
     effects.measure('powers', () => powers.update(dt))
     effects.measure('particles', () => particles?.update(dt))
     effects.measure('sky', () => dayNight?.update(dt))
@@ -671,6 +684,7 @@ async function main(): Promise<void> {
       return { saved: next, profiles: Object.keys(PROFILES) }
     },
     scatter: () => ({ ...scatter.stats }),
+    marker: () => ({ visible: marker.visible }),
     waterInfo: () => ({ ...water.stats }),
     net: () => (net ? { ...net.stats } : null),
     missions: () => ({

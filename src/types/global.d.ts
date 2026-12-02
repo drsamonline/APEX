@@ -44,6 +44,7 @@ declare global {
       cast: (index?: number) => { ability: unknown; reason?: string }
       health: () => { hp: number; knockedOut: boolean }
       powersAvailable: () => { selected: string | null; locked: string[]; unlocked: number }
+      marker: () => { visible: boolean }
       scatter: () => { trees: number; rocks: number; builds: number; buildMs: number }
       waterInfo: () => { updates: number; lastMs: number; maxMs: number; hz: number }
       net: () => {
@@ -64,7 +65,7 @@ declare global {
         remaining: number
         xp: number
         unlocked: string[]
-        objective: { title: string; hint: string; distance: number | null; progress: number } | null
+        objective: { title: string; hint: string; distance: number | null; progress: number; x: number | null; z: number | null } | null
       }
       npcs: () => {
         count: number
