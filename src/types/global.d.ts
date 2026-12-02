@@ -42,6 +42,16 @@ declare global {
       }
       particles: () => { capacity: number; spawned: number }
       cast: (index?: number) => { ability: unknown; reason?: string }
+      net: () => {
+        sent: number
+        snapshots: number
+        corrections: number
+        meanLead: number
+        maxLead: number
+        meanResidual: number
+        maxResidual: number
+        pending: number
+      } | null
       missions: () => {
         active: string | null
         title: string | null

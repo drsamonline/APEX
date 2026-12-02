@@ -31,6 +31,10 @@ class WasmCore implements SimCore {
     this.inner.set_position(x, y, z)
   }
 
+  setState(x: number, y: number, z: number, vx: number, vy: number, vz: number): void {
+    this.inner.set_state(x, y, z, vx, vy, vz)
+  }
+
   read(out: Float32Array): Float32Array {
     const s = this.inner.state()
     for (let i = 0; i < STATE_LEN; i++) out[i] = s[i]

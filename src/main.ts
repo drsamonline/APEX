@@ -32,6 +32,7 @@ import { PowerRuntime } from './vfx/powers'
 import { NpcManager } from './ai/npcs'
 import { Director } from './ai/brain'
 import { MissionRuntime } from './content/missions'
+import { createNetHarness } from './net/loopback'
 import { setWasmBase } from './sim/wasm-module'
 
 /**
@@ -201,6 +202,10 @@ async function main(): Promise<void> {
   }
   let saveTimer = 0
 
+  // Netcode harness: two cores, simulated latency, measured corrections. Off by
+  // default; `?net=1` turns it on and the HUD reports what it costs.
+  const net = params.has('net') ? createNetHarness({ latencyMs: 60 }) : null
+
   const stateBuf = new Float32Array(STATE_LEN)
   const targetPos = new THREE.Vector3()
   let firstSync = true
@@ -322,6 +327,7 @@ async function main(): Promise<void> {
       simMs += performance.now() - t0
       sim.read(stateBuf)
       physics.step(FIXED_DT, stateBuf[SVX], stateBuf[SVY], stateBuf[SVZ])
+      net?.step(bits, input.yaw, FIXED_DT)
       input.consumeEdges()
     }
 
@@ -450,6 +456,9 @@ async function main(): Promise<void> {
         npcs: npcs.count,
         alerted: npcs.alerted,
         tension: Math.round(tension * 100) / 100,
+        net: net
+          ? `res ${(net.stats.meanResidual * 100).toFixed(1)} cm · lead ${net.stats.meanLead.toFixed(2)} m`
+          : 'off',
         quality,
         bootMs: BOOT_DONE ? BOOT_DONE - BOOT_START : 0,
         fxWorst: effects.worst
@@ -552,6 +561,7 @@ async function main(): Promise<void> {
       writeQualityOverride(next as Quality)
       return { saved: next, profiles: Object.keys(PROFILES) }
     },
+    net: () => (net ? { ...net.stats } : null),
     missions: () => ({
       active: missions.state.active?.id ?? null,
       title: missions.state.active?.title ?? null,

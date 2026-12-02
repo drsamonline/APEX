@@ -52,6 +52,8 @@ export interface SimCore {
   setGrounded(grounded: boolean): void
   /** Adopt the authoritative position resolved by the physics worker. */
   setPosition(x: number, y: number, z: number): void
+  /** Restore a full state from an authoritative snapshot (netcode). */
+  setState(x: number, y: number, z: number, vx: number, vy: number, vz: number): void
   /** Write the state block into `out` (length >= STATE_LEN) and return it. */
   read(out: Float32Array): Float32Array
   reset(): void

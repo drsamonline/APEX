@@ -10,6 +10,7 @@ export interface WasmCoreInstance {
   tick(input: number, yaw: number, dt: number): void
   set_grounded(grounded: boolean): void
   set_position(x: number, y: number, z: number): void
+  set_state(x: number, y: number, z: number, vx: number, vy: number, vz: number): void
   state(): Float32Array
   reset(): void
   checksum(): number

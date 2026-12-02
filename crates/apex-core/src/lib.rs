@@ -226,6 +226,18 @@ impl Core {
         }
     }
 
+    /// Restore a full state from an authoritative snapshot. Reconciliation
+    /// replays every input after this point, so velocity has to come back too —
+    /// position alone would silently change where the player is going.
+    pub fn set_state(&mut self, x: f32, y: f32, z: f32, vx: f32, vy: f32, vz: f32) {
+        self.px = x;
+        self.py = y;
+        self.pz = z;
+        self.vx = vx;
+        self.vy = vy;
+        self.vz = vz;
+    }
+
     /// Adopt the authoritative position resolved by the physics worker.
     pub fn set_position(&mut self, x: f32, y: f32, z: f32) {
         self.px = x;

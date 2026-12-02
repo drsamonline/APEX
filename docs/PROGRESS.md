@@ -4,6 +4,22 @@ A running record of what was built, what was measured, and what was learned. New
 
 ---
 
+## 2026-12-02 — Batch 8, netcode
+
+**Built.**
+
+- `Snapshot` in `crates/apex-net`: 32 bytes, tick, position, velocity, state bits, round-trip tested.
+- `set_state` on both simulation cores, so reconciliation can restore velocity as well as position — restoring position alone silently changes where the player is going.
+- `NetClient`: input history, prediction, rewind to the acknowledged tick, replay of unacknowledged inputs.
+- `LoopbackShard`: a second core in-process with a latency queue and a snapshot cadence, so the whole path is exercised and measurable without a server.
+- `?net=1` enables the harness; the HUD reports residual and lead.
+
+**Measured.** Lead 0.72 m at 60 ms · residual 2.5 × 10⁻⁷ m mean, 4.8 × 10⁻⁷ m max over 10 snapshots and 65 inputs.
+
+**Not built.** A hosted shard and delta world sync. The transport is an interface with one implementation; a WebSocket is one more class.
+
+---
+
 ## 2026-12-02 — Batch 7, content and NPCs
 
 **Built.**

@@ -131,6 +131,16 @@ export class TsCore implements SimCore {
     }
   }
 
+  /** Restore a full state from an authoritative snapshot. */
+  setState(x: number, y: number, z: number, vx: number, vy: number, vz: number): void {
+    this.px = x
+    this.py = y
+    this.pz = z
+    this.vx = vx
+    this.vy = vy
+    this.vz = vz
+  }
+
   setPosition(x: number, y: number, z: number): void {
     this.px = x
     this.py = y

@@ -13,7 +13,7 @@ Legend: **done** · **next** · **queued** · **blocked**
 | 5 | Atmosphere, ocean, post-processing | 5 | 17–20 | **done** (ocean is a surface, not FFT) |
 | 6 | Optimisation and hardening | 6 | 21–23 | **done** |
 | 7 | Content, NPC AI, missions, director | 7 | 24–28 | **done** |
-| 8 | Networking and persistence (optional) | 8 | 29–32 | queued |
+| 8 | Networking and persistence (optional) | 8 | 29–32 | **done** (loopback; no hosted shard) |
 
 ---
 
@@ -78,7 +78,7 @@ CC0 assets through a Draco/KTX2 pipeline, WASM NPC cognition (behaviour trees + 
 
 **Metric.** The world feels authored, not random.
 
-## Batch 8 — optional
+## Batch 8 — optional — done
 
 Authoritative Rust shard, client prediction and reconciliation, delta-only world sync from the seed.
 
