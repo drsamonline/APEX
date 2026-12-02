@@ -206,6 +206,24 @@ Two numbers come out of the harness, and only one of them is about correctness.
 
 **Residual** is how much the replay changed the predicted position. The client rewinds to the authoritative state and re-applies every input the shard has not seen. If the core is deterministic and the inputs match, that replay must land exactly where the prediction already was. It lands within 2.5 × 10⁻⁷ m — float noise. Anything larger would mean the simulation is not reproducible, which is the one failure a deterministic design cannot survive.
 
+## Batch 8 gates
+
+| Gate | Target | Measured | Status |
+| :--- | :--- | :--- | :--- |
+| Wire format | stable, tested | 12-byte input frame, 32-byte snapshot, round-trip tested in Rust | **pass** |
+| Prediction | client runs ahead of the shard | **0.72 m** mean lead at 60 ms latency | **pass** |
+| Reconciliation | replay reproduces the prediction | **2.5 × 10⁻⁷ m** mean residual, 4.8 × 10⁻⁷ max | **pass** |
+| Authoritative shard | same crate, native | not hosted here; the loopback runs a second core in-process | **partial** |
+| Delta world sync | only changes travel | not built | **open** |
+
+### Why the residual is the number that matters
+
+Two numbers come out of the harness, and only one of them is about correctness.
+
+**Lead** is how far ahead of the shard's acknowledgement the client is — 0.72 m at 60 ms and roughly 12 m/s. That is the latency the prediction is absorbing, and it should not be zero; zero would mean the client is not predicting at all.
+
+**Residual** is how much the replay changed the predicted position. The client rewinds to the authoritative state and re-applies every input the shard has not seen. If the core is deterministic and the inputs match, that replay must land exactly where the prediction already was. It lands within 2.5 × 10⁻⁷ m — float noise. Anything larger would mean the simulation is not reproducible, which is the one failure a deterministic design cannot survive.
+
 ## The full ledger
 
 | Phase | Metric | Status |

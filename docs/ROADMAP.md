@@ -78,7 +78,7 @@ CC0 assets through a Draco/KTX2 pipeline, WASM NPC cognition (behaviour trees + 
 
 **Metric.** The world feels authored, not random.
 
-## Batch 8 — optional — done
+## Batch 8 — optional — done — done
 
 Authoritative Rust shard, client prediction and reconciliation, delta-only world sync from the seed.
 
