@@ -36,7 +36,11 @@ export const SPAWN = { x: 0, y: 3.2, z: 6 }
  *   it, so the same layout stands correctly on any terrain. The physics worker
  *   and the renderer must pass the same function or props will float.
  */
-export function generateLayout(seed = 0xa9e7, groundY?: (x: number, z: number) => number): Obstacle[] {
+export function generateLayout(
+  seed = 0xa9e7,
+  groundY?: (x: number, z: number) => number,
+  centre: { x: number; z: number } = { x: 0, z: 0 }
+): Obstacle[] {
   const rng = new Rng(seed)
   const out: Obstacle[] = []
   const seat = (x: number, z: number, halfHeight: number): number =>
@@ -48,8 +52,8 @@ export function generateLayout(seed = 0xa9e7, groundY?: (x: number, z: number) =
     const a = (i / pillars) * Math.PI * 2
     const r = 16 + (i % 3) * 2.5
     const h = rng.range(3, 7)
-    const px = Math.cos(a) * r
-    const pz = Math.sin(a) * r
+    const px = centre.x + Math.cos(a) * r
+    const pz = centre.z + Math.sin(a) * r
     out.push({
       x: px,
       y: seat(px, pz, h / 2),
@@ -70,8 +74,8 @@ export function generateLayout(seed = 0xa9e7, groundY?: (x: number, z: number) =
     const hx = rng.range(1.2, 4.5)
     const hy = rng.range(0.6, 3.4)
     const hz = rng.range(1.2, 4.5)
-    const bx = Math.cos(a) * r
-    const bz = Math.sin(a) * r
+    const bx = centre.x + Math.cos(a) * r
+    const bz = centre.z + Math.sin(a) * r
     out.push({
       x: bx,
       y: seat(bx, bz, hy),
@@ -89,8 +93,8 @@ export function generateLayout(seed = 0xa9e7, groundY?: (x: number, z: number) =
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * Math.PI * 2 + Math.PI / 8
     const r = 30
-    const rx = Math.cos(a) * r
-    const rz = Math.sin(a) * r
+    const rx = centre.x + Math.cos(a) * r
+    const rz = centre.z + Math.sin(a) * r
     out.push({
       x: rx,
       y: seat(rx, rz, 1.35),

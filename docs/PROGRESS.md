@@ -4,6 +4,22 @@ A running record of what was built, what was measured, and what was learned. New
 
 ---
 
+## 2026-12-02 — Batch 5, atmosphere
+
+**Built.**
+
+- Day/night cycle from a single 0..1 clock, in the shape of `eldervale/DayNight.ts`: sun angle drives light colour, intensity, fog and sky tint.
+- Weather with five presets — clear, overcast, rain, storm, snow — driving fog, wind, lightning and a rain rate. Rain is drawn by the same stateless particle pool the powers use, spawned at the terrain height under each drop.
+- Sea level: a flat plane with an animated TSL surface, one draw call, following the player.
+- Bloom via the node `RenderPipeline` and `BloomNode`, with a documented fallback to a direct render.
+- `N` cycles weather; the HUD reports phase, weather and post state.
+
+**Fixed.** The static props were generated around the world origin while the player spawned 430 m away — a cluster of boxes floating on a distant hill. Spawn is now decided once, before the scene and the worker, and everything takes its positions from it.
+
+**Measured.** 25–29 draw calls with bloom and weather · storm spawns ~5 200 drops/s · no page errors.
+
+---
+
 ## 2026-12-02 — Batch 4, superpower VFX
 
 **Built.**

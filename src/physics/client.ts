@@ -44,7 +44,7 @@ export class PhysicsClient {
   private onReady?: () => void
   private onError?: (message: string) => void
 
-  constructor(seed = 0xa9e7, gravity = -24) {
+  constructor(seed = 0xa9e7, gravity = -24, spawn = { x: 0, z: 6 }) {
     this.worker = new Worker(new URL('./physics.worker.ts', import.meta.url), {
       type: 'module',
       name: 'apex-physics'
@@ -53,7 +53,7 @@ export class PhysicsClient {
     this.worker.onerror = (event) => {
       this.onError?.(event.message || 'physics worker crashed')
     }
-    this.post({ type: 'init', seed, gravity, baseUrl: document.baseURI })
+    this.post({ type: 'init', seed, gravity, baseUrl: document.baseURI, spawn })
   }
 
   whenReady(): Promise<void> {

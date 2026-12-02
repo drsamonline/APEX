@@ -14,7 +14,6 @@ import { CAPSULE_HALF_HEIGHT, CAPSULE_RADIUS } from './constants'
 import type { FromWorker, ToWorker } from './protocol'
 import { generateLayout } from '../world/layout'
 import { loadTerrainSource, terrainSourceSync, type TerrainSource } from '../world/terrain-source'
-import { findSpawn } from '../world/spawn'
 import { setWasmBase } from '../sim/wasm-module'
 
 interface WorkerScope {
@@ -191,7 +190,7 @@ function buildProps(): void {
   if (!world) return
   for (const rb of propBodies) world.removeRigidBody(rb)
   propBodies = []
-  for (const o of generateLayout(seed, groundY)) {
+  for (const o of generateLayout(seed, groundY, { x: spawn.x, z: spawn.z })) {
     const rb = world.createRigidBody(
       RAPIER.RigidBodyDesc.fixed().setTranslation(o.x, o.y, o.z).setRotation(quat(o.yaw, o.tilt))
     )
@@ -201,15 +200,21 @@ function buildProps(): void {
   colliderCount = propBodies.length + 1
 }
 
-async function init(initSeed: number, gravity: number, baseUrl: string): Promise<void> {
+async function init(
+  initSeed: number,
+  gravity: number,
+  baseUrl: string,
+  requestedSpawn: { x: number; z: number }
+): Promise<void> {
   const t0 = performance.now()
   setWasmBase(baseUrl)
   await RAPIER.init()
   seed = initSeed
   source = await loadTerrainSource()
 
-  const start = findSpawn(source, seed)
-  spawn = { x: start.x, y: start.y + 2.5, z: start.z }
+  // The page already searched for a spawn; the worker uses the same point so the
+  // props, the colliders and the player all agree on where the world begins.
+  spawn = { x: requestedSpawn.x, y: groundY(requestedSpawn.x, requestedSpawn.z) + 2.5, z: requestedSpawn.z }
 
   world = new RAPIER.World({ x: 0, y: gravity, z: 0 })
   world.timestep = 1 / 60
@@ -328,7 +333,7 @@ scope.onmessage = (event: MessageEvent<ToWorker>): void => {
   try {
     switch (msg.type) {
       case 'init':
-        void init(msg.seed, msg.gravity, msg.baseUrl).catch((err: unknown) => {
+        void init(msg.seed, msg.gravity, msg.baseUrl, msg.spawn).catch((err: unknown) => {
           scope.postMessage({ type: 'error', message: String(err) })
         })
         break

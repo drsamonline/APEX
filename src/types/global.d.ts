@@ -37,6 +37,14 @@ declare global {
       }
       particles: () => { capacity: number; spawned: number }
       cast: (index?: number) => { ability: unknown; reason?: string }
+      atmosphere: () => {
+        timeOfDay: number | null
+        phase: string | null
+        weather: string
+        post: boolean
+        seaLevel: number
+      }
+      setWeather: (kind: string) => string
       parity: () => Promise<{
         ok: boolean
         reason?: string

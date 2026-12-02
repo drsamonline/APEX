@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { generateLayout, SPAWN, type Obstacle } from '../world/layout'
+import { generateLayout, type Obstacle } from '../world/layout'
 import { CAPSULE_HALF_HEIGHT, CAPSULE_RADIUS } from '../physics/constants'
 import { createCharacter, type Character } from './character'
 
@@ -20,7 +20,8 @@ export interface SceneBundle {
 export async function buildScene(
   _nodeBased: boolean,
   drawCallBudget: number,
-  groundY: (x: number, z: number) => number
+  groundY: (x: number, z: number) => number,
+  spawn: { x: number; z: number }
 ): Promise<SceneBundle> {
   const scene = new THREE.Scene()
   scene.background = new THREE.Color(0x1b3244)
@@ -29,12 +30,12 @@ export async function buildScene(
   scene.add(buildSkyDome())
   addLights(scene)
 
-  const obstacles = buildObstacles(groundY)
+  const obstacles = buildObstacles(groundY, spawn)
   scene.add(obstacles)
 
   const character = createCharacter()
   const player = character.group
-  player.position.set(SPAWN.x, SPAWN.y, SPAWN.z)
+  player.position.set(spawn.x, 0, spawn.z)
   scene.add(player)
 
   const blob = buildContactShadow()
@@ -47,8 +48,10 @@ function buildSkyDome(): THREE.Mesh {
   const geometry = new THREE.SphereGeometry(900, 24, 12)
   const position = geometry.getAttribute('position')
   const colors = new Float32Array(position.count * 3)
-  const horizon = new THREE.Color(0x1d3a4a)
-  const zenith = new THREE.Color(0x05090f)
+  // Bright enough that a day tint reads as sky rather than as night: the
+  // day/night cycle multiplies this, it does not replace it.
+  const horizon = new THREE.Color(0x6f9fbb)
+  const zenith = new THREE.Color(0x1b3450)
   const c = new THREE.Color()
 
   for (let i = 0; i < position.count; i++) {
@@ -86,8 +89,11 @@ function addLights(scene: THREE.Scene): void {
   scene.add(rim)
 }
 
-function buildObstacles(groundY: (x: number, z: number) => number): THREE.InstancedMesh {
-  const layout: Obstacle[] = generateLayout(0xa9e7, groundY)
+function buildObstacles(
+  groundY: (x: number, z: number) => number,
+  spawn: { x: number; z: number }
+): THREE.InstancedMesh {
+  const layout: Obstacle[] = generateLayout(0xa9e7, groundY, spawn)
   const geometry = new THREE.BoxGeometry(2, 2, 2)
   // White base: the per-instance colour below *multiplies* this, so a tinted
   // base would darken every instance twice.
@@ -115,7 +121,7 @@ function buildObstacles(groundY: (x: number, z: number) => number): THREE.Instan
     matrix.compose(position, quaternion, scale)
     mesh.setMatrixAt(i, matrix)
 
-    const shade = o.kind === 'ramp' ? 0x2f8f86 : o.kind === 'pillar' ? 0x4a6b80 : 0x2c4353
+    const shade = o.kind === 'ramp' ? 0x46b3a6 : o.kind === 'pillar' ? 0x6f93a8 : 0x4a6478
     color.setHex(shade)
     mesh.setColorAt(i, color)
   }

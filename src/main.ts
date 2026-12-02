@@ -16,10 +16,15 @@ import { Metrics } from './metrics/collector'
 import { JitterMeter } from './metrics/jitter'
 import { TerrainStreamer } from './world/terrain'
 import { loadTerrainSource } from './world/terrain-source'
+import { findSpawn } from './world/spawn'
 import { SaveSystem, emptySave } from './core/save'
 import { Sfx } from './audio/sfx'
 import { AudioDirector } from './audio/director'
 import { ParticleSystem, primeParticleModules } from './vfx/particles'
+import { DayNight } from './atmosphere/daynight'
+import { Weather, type WeatherKind } from './atmosphere/weather'
+import { createWater } from './render/water'
+import { createPost } from './render/post'
 import { PowerRuntime } from './vfx/powers'
 import { setWasmBase } from './sim/wasm-module'
 
@@ -68,15 +73,33 @@ async function main(): Promise<void> {
 
   progress(0.4, `${bundle.backend} — building scene`)
   const groundY = (x: number, z: number): number => terrainSource.height(SEED, x, z)
-  const sceneBundle = await buildScene(bundle.nodeBased, budget, groundY)
+  // One spawn decision, made once: the scene, the props and the physics worker
+  // all take their positions from it.
+  const spawn = findSpawn(terrainSource, SEED)
+  const sceneBundle = await buildScene(bundle.nodeBased, budget, groundY, spawn)
   sceneBundle.scene.add(streamer.group)
+
+  // --- atmosphere ---------------------------------------------------------
+  const sun = sceneBundle.scene.children.find(
+    (o): o is THREE.DirectionalLight => o instanceof THREE.DirectionalLight
+  )
+  const hemi = sceneBundle.scene.children.find(
+    (o): o is THREE.HemisphereLight => o instanceof THREE.HemisphereLight
+  )
+  const sky = sceneBundle.scene.getObjectByName('sky') as THREE.Mesh | undefined
+  const dayNight = sun && hemi && sky
+    ? new DayNight({ sun, hemi, scene: sceneBundle.scene, sky })
+    : null
+
+  const water = await createWater(bundle.nodeBased)
+  sceneBundle.scene.add(water.mesh)
 
   progress(0.58, 'loading simulation core')
   const wasm = await loadWasmCore()
   const sim: SimCore = wasm ?? new TsCore()
 
   progress(0.7, 'starting physics worker')
-  const physics = new PhysicsClient(SEED)
+  const physics = new PhysicsClient(SEED, -24, { x: spawn.x, z: spawn.z })
   let physicsError: string | null = null
   physics.setErrorHandler((message) => {
     physicsError = message
@@ -103,8 +126,11 @@ async function main(): Promise<void> {
     sceneBundle.scene.add(particles.points)
   }
 
+  const weather = new Weather(sceneBundle.scene, particles, groundY)
+
   progress(0.9, 'warming up')
   const rig = new CameraRig(canvas.clientWidth / Math.max(1, canvas.clientHeight))
+  const post = await createPost(bundle.renderer as unknown, sceneBundle.scene, rig.camera)
   const profiler = new Profiler(document.getElementById('hud') as HTMLElement)
   const input = new InputState(canvas)
   const metrics = new Metrics(16.67)
@@ -185,6 +211,10 @@ async function main(): Promise<void> {
     }
     if (e.code >= 'Digit1' && e.code <= 'Digit5') {
       powers.select(Number(e.code.slice(5)) - 1)
+    }
+    if (e.code === 'KeyN') {
+      const kind = weather.cycle()
+      console.info('[apex] weather →', kind)
     }
     if (e.code === 'KeyQ') powers.cycle(-1)
     if (e.code === 'KeyE') powers.cycle(1)
@@ -277,6 +307,9 @@ async function main(): Promise<void> {
 
     powers.update(dt)
     particles?.update(dt)
+    dayNight?.update(dt)
+    weather.update(dt, { x: px, y: sceneBundle.player.position.y, z: pz })
+    water.update(dt, { x: px, z: pz })
 
     sceneBundle.character.update(dt, {
       speed: Math.hypot(stateBuf[SVX], stateBuf[SVZ]),
@@ -296,7 +329,8 @@ async function main(): Promise<void> {
 
     rig.update(px, sceneBundle.player.position.y, pz, input.yaw, input.pitch, dt, query)
 
-    bundle.renderer.render(sceneBundle.scene, rig.camera)
+    if (post) post.render()
+    else bundle.renderer.render(sceneBundle.scene, rig.camera)
 
     const cpuMs = performance.now() - cpuStart
     const info = readRenderInfo(bundle.renderer)
@@ -336,7 +370,8 @@ async function main(): Promise<void> {
         power: powers.abilities[powers.state.selected]?.name ?? '—',
         energy: powers.state.energy,
         maxEnergy: powers.state.maxEnergy,
-        particles: particles?.spawned ?? 0
+        particles: particles?.spawned ?? 0,
+        phase: `${dayNight ? dayNight.phase : 'day'} · ${weather.kind}`
       },
       now
     )
@@ -420,6 +455,17 @@ async function main(): Promise<void> {
       lastImpulse: physics.lastImpulse
     }),
     particles: () => ({ capacity: particles?.capacity ?? 0, spawned: particles?.spawned ?? 0 }),
+    atmosphere: () => ({
+      timeOfDay: dayNight ? +dayNight.time.toFixed(3) : null,
+      phase: dayNight ? dayNight.phase : null,
+      weather: weather.kind,
+      post: post?.enabled ?? false,
+      seaLevel: 0.15
+    }),
+    setWeather: (kind: string) => {
+      weather.set(kind as WeatherKind)
+      return weather.kind
+    },
     cast: (index?: number) => {
       if (typeof index === 'number') powers.select(index)
       const cp = Math.cos(input.pitch)

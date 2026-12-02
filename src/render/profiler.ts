@@ -28,6 +28,7 @@ export interface ProfilerSample {
   energy: number
   maxEnergy: number
   particles: number
+  phase: string
 }
 
 export class Profiler {
@@ -56,7 +57,8 @@ export class Profiler {
       jitter: get('m-jitter'),
       power: get('m-power'),
       energy: get('m-energy'),
-      particles: get('m-particles')
+      particles: get('m-particles'),
+      phase: get('m-phase')
     }
     this.bar = get('m-bar')
   }
@@ -90,6 +92,7 @@ export class Profiler {
     this.set('power', sample.power, 'ok')
     this.set('energy', `${Math.round(sample.energy)} / ${sample.maxEnergy}`, sample.energy > 20 ? 'ok' : 'warn')
     this.set('particles', formatCount(sample.particles))
+    this.set('phase', sample.phase)
 
     if (this.bar) {
       const ratio = Math.min(1, sample.frameMs / 16.67)

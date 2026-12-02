@@ -142,6 +142,21 @@ The floor is set by interpolation, not by the simulation: the renderer lerps tow
 
 The pool holds a hundred thousand particles and integrates every one of them in the vertex shader — there is no CPU simulation, so the CPU cost of a burst is one attribute upload regardless of count. What cannot be measured here is the fill rate: 100K additive points at 800×520 on a software rasteriser is the slowest thing this page does, and on a real GPU it is a rounding error.
 
+## Batch 5 gates
+
+| Gate | Target | Measured | Status |
+| :--- | :--- | :--- | :--- |
+| Day/night cycle | drives everything from one number | one 0..1 clock → sun angle, colour, intensity, fog, sky tint | **pass** |
+| Weather | presets, not simulation | 5 kinds; storm spawns ~5 200 drops/s, snow ~1 800 | **pass** |
+| Post-processing | bloom on the node pipeline | `RenderPipeline` + `BloomNode`, enabled and rendering | **pass** |
+| Water | exists, moves, costs nothing | one draw call, animated TSL surface, follows the player | **pass** |
+| No single effect > 1 ms | 1 ms | not isolatable from the software rasteriser | **unverified** |
+| Draw calls | < 60 on this backend | 25–29 with bloom and weather | **pass** |
+
+### What is honest about the water
+
+The Blueprint asks for an FFT ocean. This is a flat plane with an animated TSL surface — one draw call, no geometry cost. It gives the world sea level, a horizon and moving light; it does not give it waves you can sail. `poseidon` and `Ultra-Water` remain queued, and the seam is one function.
+
 ## The full ledger
 
 | Phase | Metric | Status |

@@ -6,6 +6,8 @@ export interface InitMessage {
   gravity: number
   /** Page base URL, so the worker can find `wasm/` without `document`. */
   baseUrl: string
+  /** Where the page decided the player starts — one decision, not two. */
+  spawn: { x: number; z: number }
 }
 
 export interface StepMessage {

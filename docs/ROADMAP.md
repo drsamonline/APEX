@@ -10,7 +10,7 @@ Legend: **done** · **next** · **queued** · **blocked**
 | 2 | Streamed terrain, LOD, scatter, floating origin | 2 | 4–7 | **mostly done** |
 | 3 | Character feel: slopes, flight, CCD, physics LOD | 3 | 8–11 | **done** |
 | 4 | Superpower VFX framework | 4 | 12–16 | **done** |
-| 5 | Atmosphere, ocean, post-processing | 5 | 17–20 | queued |
+| 5 | Atmosphere, ocean, post-processing | 5 | 17–20 | **done** (ocean is a surface, not FFT) |
 | 6 | Optimisation and hardening | 6 | 21–23 | queued |
 | 7 | Content, NPC AI, missions, director | 7 | 24–28 | queued |
 | 8 | Networking and persistence (optional) | 8 | 29–32 | queued |
@@ -60,7 +60,7 @@ TSL GPU particle emitter (compute-driven, indirect draw, soft particles, depth c
 
 **Metric.** 100K particles at 60 FPS; no effect above 2 ms.
 
-## Batch 5 — atmosphere
+## Batch 5 — atmosphere — done
 
 Volumetric sky and weather from `Eanpa-Sky`, FFT ocean (`poseidon` on WebGPU, `Ultra-Water` on WebGL2), ACES + bloom post stack, camera-following light maps, heightmap-driven rain. Quality presets from the start, not bolted on.
 
