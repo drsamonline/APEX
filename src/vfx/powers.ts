@@ -59,15 +59,42 @@ export class PowerRuntime {
     return ABILITIES
   }
 
+  /** Ability ids that are still locked. Kinetic Blast is always available. */
+  private locked = new Set(ABILITIES.filter((a) => a.id !== 'kinetic-blast').map((a) => a.id))
+
+  unlock(id: string): boolean {
+    return this.locked.delete(id)
+  }
+
+  isLocked(id: string): boolean {
+    return this.locked.has(id)
+  }
+
+  get lockedIds(): string[] {
+    return [...this.locked]
+  }
+
   select(index: number): void {
     if (index < 0 || index >= ABILITIES.length) return
+    const ability = ABILITIES[index]
+    if (this.locked.has(ability.id)) {
+      this.sfx.play('toggle')
+      return
+    }
     this.state.selected = index
     this.sfx.play('ui')
   }
 
+  /** Step to the next unlocked ability in `delta` direction. */
   cycle(delta: number): void {
     const n = ABILITIES.length
-    this.select(((this.state.selected + delta) % n + n) % n)
+    for (let step = 1; step <= n; step++) {
+      const next = ((this.state.selected + delta * step) % n + n) % n
+      if (!this.locked.has(ABILITIES[next].id)) {
+        this.select(next)
+        return
+      }
+    }
   }
 
   update(dt: number): void {
@@ -85,6 +112,7 @@ export class PowerRuntime {
   cast(context: CastContext): { ability: Ability | null; reason?: string } {
     const ability = ABILITIES[this.state.selected]
     if (!ability) return { ability: null, reason: 'no ability' }
+    if (this.locked.has(ability.id)) return { ability: null, reason: 'locked' }
     if (this.state.cooldowns[ability.id] > 0) return { ability: null, reason: 'cooldown' }
     if (this.state.energy < ability.energyCost) return { ability: null, reason: 'energy' }
 

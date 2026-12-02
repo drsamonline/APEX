@@ -174,10 +174,6 @@ async function main(): Promise<void> {
 
   const director = new Director()
   const missions = new MissionRuntime({ x: spawn.x, z: spawn.z })
-  missions.onComplete = (mission) => {
-    toast(`mission complete — ${mission.title}`)
-    sfx.play('spawn')
-  }
 
   progress(0.58, 'loading simulation core')
   const wasm = await loadWasmCore()
@@ -233,6 +229,17 @@ async function main(): Promise<void> {
   const powers = new PowerRuntime(particles, physics, sfx, profile.particlesPerCast)
   powers.onBlast = (x, y, z, radius, strength) => {
     npcs.applyBlast(x, y, z, radius, strength)
+  }
+
+  // Rewards are the progression: a mission is how an ability is earned.
+  missions.onComplete = (mission) => {
+    if (mission.reward.unlock) {
+      powers.unlock(mission.reward.unlock)
+      toast(`${mission.title} — unlocked ${mission.reward.unlock}`)
+    } else {
+      toast(`mission complete — ${mission.title}`)
+    }
+    sfx.play('spawn')
   }
   const startAudio = (): void => audio.start()
   window.addEventListener('keydown', startAudio, { once: true })
@@ -506,9 +513,14 @@ async function main(): Promise<void> {
         maxEnergy: powers.state.maxEnergy,
         particles: particles?.spawned ?? 0,
         phase: `${dayNight ? dayNight.phase : 'day'} · ${weather.kind}`,
-        objective: missions.state.active
-          ? `${missions.state.active.title} ${Math.round(missions.state.progress * 100)}%`
-          : 'all missions complete',
+        objective: (() => {
+          const o = missions.objective({ x: px + originX, z: pz + originZ })
+          if (!o) return 'all missions complete'
+          const where = o.distance !== null ? ` · ${Math.round(o.distance)} m` : ` · ${Math.round(o.progress * 100)}%`
+          return `${o.title}${where}`
+        })(),
+        xp: missions.state.xp,
+        powersUnlocked: powers.abilities.length - powers.lockedIds.length,
         npcs: npcs.count,
         alerted: npcs.alerted,
         health: playerHp,
@@ -628,7 +640,15 @@ async function main(): Promise<void> {
       title: missions.state.active?.title ?? null,
       progress: missions.state.progress,
       completed: [...missions.state.completed],
-      remaining: missions.remaining
+      remaining: missions.remaining,
+      xp: missions.state.xp,
+      unlocked: [...missions.state.unlocked],
+      objective: missions.objective({ x: sceneBundle.player.position.x + originX, z: sceneBundle.player.position.z + originZ })
+    }),
+    powersAvailable: () => ({
+      selected: powers.abilities[powers.state.selected]?.id ?? null,
+      locked: powers.lockedIds,
+      unlocked: powers.abilities.length - powers.lockedIds.length
     }),
     health: () => ({ hp: Math.round(playerHp), knockedOut }),
     npcs: () => ({

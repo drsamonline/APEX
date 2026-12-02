@@ -272,6 +272,16 @@ Absolute numbers for this path need a quiet machine, and the docs say so rather 
 | Player health | regen gated | only after 4 s without a hit | **pass** |
 | Mission for it | `defeat-count` | three knockouts, tracked live | **pass** |
 
+## Progression
+
+| Gate | Target | Measured | Status |
+| :--- | :--- | :--- | :--- |
+| Powers are earned | start with one | 1 of 5 available at boot, 4 locked | **pass** |
+| Missions unlock | one per mission | First Contact → Cryo Field, 2 of 5 available | **pass** |
+| Locked powers refuse | cannot select or cast | selection rejected, cycling skips | **pass** |
+| Objective is findable | distance on the HUD | 38 m at boot, 16 m completion radius | **pass** |
+| XP | accumulates | 120 after the first mission | **pass** |
+
 ## The full ledger
 
 | Phase | Metric | Status |

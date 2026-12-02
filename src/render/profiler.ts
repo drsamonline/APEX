@@ -40,6 +40,8 @@ export interface ProfilerSample {
   scatter: string
   water: string
   health: number
+  xp: number
+  powersUnlocked: number
 }
 
 export class Profiler {
@@ -78,7 +80,8 @@ export class Profiler {
       net: get('m-net'),
       scatter: get('m-scatter'),
       water: get('m-water'),
-      health: get('m-health')
+      health: get('m-health'),
+      xp: get('m-xp')
     }
     this.bar = get('m-bar')
   }
@@ -120,6 +123,7 @@ export class Profiler {
     this.set('net', sample.net, sample.net === 'off' ? '' : 'ok')
     this.set('scatter', sample.scatter)
     this.set('water', sample.water, parseFloat(sample.water) <= 3 ? 'ok' : 'warn')
+    this.set('xp', `${sample.xp} xp · ${sample.powersUnlocked}/5 powers`)
     const hp = Math.round(sample.health)
     this.set('health', `${hp} / 100`, hp > 60 ? 'ok' : hp > 25 ? 'warn' : 'bad')
     this.set(

@@ -43,6 +43,7 @@ declare global {
       particles: () => { capacity: number; spawned: number }
       cast: (index?: number) => { ability: unknown; reason?: string }
       health: () => { hp: number; knockedOut: boolean }
+      powersAvailable: () => { selected: string | null; locked: string[]; unlocked: number }
       scatter: () => { trees: number; rocks: number; builds: number; buildMs: number }
       waterInfo: () => { updates: number; lastMs: number; maxMs: number; hz: number }
       net: () => {
@@ -61,6 +62,9 @@ declare global {
         progress: number
         completed: string[]
         remaining: number
+        xp: number
+        unlocked: string[]
+        objective: { title: string; hint: string; distance: number | null; progress: number } | null
       }
       npcs: () => {
         count: number

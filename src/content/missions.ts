@@ -34,8 +34,8 @@ export const MISSIONS: Mission[] = [
     // Coordinates are offsets from the spawn, not world positions: the spawn is
     // chosen by a terrain search, so a hard-coded world position would point at
     // ground the player may never be near.
-    triggers: [{ kind: 'enter-radius', x: 0, z: -70, radius: 40 }],
-    reward: { xp: 120 }
+    triggers: [{ kind: 'enter-radius', x: 0, z: -38, radius: 16 }],
+    reward: { xp: 120, unlock: 'cryo-field' }
   },
   {
     id: 'hold-the-line',
@@ -56,7 +56,7 @@ export const MISSIONS: Mission[] = [
     title: 'Clear the Square',
     brief: 'Knock out three of them. They get back up, so be quick.',
     triggers: [{ kind: 'defeat-count', count: 3 }],
-    reward: { xp: 380 }
+    reward: { xp: 380, unlock: 'telekinesis' }
   },
   {
     id: 'draw-them-out',
@@ -72,6 +72,18 @@ export interface MissionRuntimeState {
   progress: number
   completed: string[]
   active: Mission | null
+  /** Total experience earned. */
+  xp: number
+  /** Ability ids earned so far. */
+  unlocked: string[]
+}
+
+/** Where the active objective is, and how far away, for the HUD. */
+export interface Objective {
+  title: string
+  hint: string
+  distance: number | null
+  progress: number
 }
 
 export interface MissionContext {
@@ -93,7 +105,9 @@ export class MissionRuntime {
     index: 0,
     progress: 0,
     completed: [],
-    active: MISSIONS[0] ?? null
+    active: MISSIONS[0] ?? null,
+    xp: 0,
+    unlocked: []
   }
 
   private elapsed = 0
@@ -144,9 +158,32 @@ export class MissionRuntime {
     }
   }
 
+  /** The current objective, with a distance if it has a place. */
+  objective(player: { x: number; z: number }): Objective | null {
+    const mission = this.state.active
+    if (!mission) return null
+    const trigger = mission.triggers[0]
+    let distance: number | null = null
+    if (trigger && trigger.kind === 'enter-radius') {
+      const dx = player.x - (this.origin.x + (trigger.x ?? 0))
+      const dz = player.z - (this.origin.z + (trigger.z ?? 0))
+      distance = Math.hypot(dx, dz)
+    }
+    return {
+      title: mission.title,
+      hint: mission.brief,
+      distance,
+      progress: this.state.progress
+    }
+  }
+
   private complete(mission: Mission): void {
     if (!this.state.completed.includes(mission.id)) {
       this.state.completed.push(mission.id)
+      this.state.xp += mission.reward.xp
+      if (mission.reward.unlock && !this.state.unlocked.includes(mission.reward.unlock)) {
+        this.state.unlocked.push(mission.reward.unlock)
+      }
       this.onComplete?.(mission)
     }
     this.state.index = Math.min(MISSIONS.length, this.state.index + 1)

@@ -4,6 +4,20 @@ A running record of what was built, what was measured, and what was learned. New
 
 ---
 
+## 2026-12-02 — Objective flow
+
+**Built.**
+
+- Abilities are earned, not given: you start with Kinetic Blast and one unlocked slot. Each mission unlocks one power — First Contact gives Cryo Field, Hold the Line gives Shockwave, Clear the Square gives Telekinesis, Above It All gives Flight Burst.
+- The HUD objective carries a **distance to the marker** for placed objectives, and a percentage for timed or counted ones.
+- XP accumulates and is shown against the power count, so progress is visible without a menu.
+- A locked power cannot be selected or cast; cycling skips it.
+- The first objective moved from 70 m to 38 m from spawn, with a 16 m radius — a ten-second walk, not a hike.
+
+**Measured.** Reaching the marker completed First Contact, granted 120 XP, unlocked Cryo Field (2 of 5 powers available) and advanced to Hold the Line with live progress. No page errors.
+
+---
+
 ## 2026-12-02 — A fight, not a diorama
 
 **Built.**
@@ -103,6 +117,20 @@ The convention is now written down in DECISIONS D15: the figure faces -Z, the ca
 **Measured.** Lead 0.72 m at 60 ms · residual 2.5 × 10⁻⁷ m mean, 4.8 × 10⁻⁷ m max over 10 snapshots and 65 inputs.
 
 **Not built.** A hosted shard and delta world sync. The transport is an interface with one implementation; a WebSocket is one more class.
+
+---
+
+## 2026-12-02 — Objective flow
+
+**Built.**
+
+- Abilities are earned, not given: you start with Kinetic Blast and one unlocked slot. Each mission unlocks one power — First Contact gives Cryo Field, Hold the Line gives Shockwave, Clear the Square gives Telekinesis, Above It All gives Flight Burst.
+- The HUD objective carries a **distance to the marker** for placed objectives, and a percentage for timed or counted ones.
+- XP accumulates and is shown against the power count, so progress is visible without a menu.
+- A locked power cannot be selected or cast; cycling skips it.
+- The first objective moved from 70 m to 38 m from spawn, with a 16 m radius — a ten-second walk, not a hike.
+
+**Measured.** Reaching the marker completed First Contact, granted 120 XP, unlocked Cryo Field (2 of 5 powers available) and advanced to Hold the Line with live progress. No page errors.
 
 ---
 
