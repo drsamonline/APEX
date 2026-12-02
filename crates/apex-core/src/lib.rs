@@ -324,6 +324,67 @@ pub fn terrain_moisture(seed: u32, x: f32, z: f32) -> f32 {
     apex_terrain::moisture(seed, x, z)
 }
 
+// ---------------------------------------------------------------------------
+// NPC surface — the brain and the director live in `apex-ai`.
+// ---------------------------------------------------------------------------
+
+/// One NPC's decision machine.
+#[wasm_bindgen]
+pub struct NpcBrain {
+    inner: apex_ai::Brain,
+}
+
+#[wasm_bindgen]
+impl NpcBrain {
+    #[wasm_bindgen(constructor)]
+    pub fn new(seed: u32) -> NpcBrain {
+        NpcBrain { inner: apex_ai::Brain::new(seed) }
+    }
+
+    /// Returns the intent bitmask for this tick.
+    pub fn tick(&mut self, distance: f32, player_speed: f32, noise: f32, dt: f32) -> u32 {
+        self.inner.tick(distance, player_speed, noise, dt)
+    }
+
+    #[wasm_bindgen(getter)]
+    pub fn state(&self) -> u32 {
+        self.inner.state()
+    }
+
+    #[wasm_bindgen(getter)]
+    pub fn alert(&self) -> f32 {
+        self.inner.alert()
+    }
+
+    #[wasm_bindgen(getter)]
+    pub fn wander(&self) -> f32 {
+        self.inner.wander()
+    }
+}
+
+/// The world director.
+#[wasm_bindgen]
+pub struct WorldDirector {
+    inner: apex_ai::Director,
+}
+
+#[wasm_bindgen]
+impl WorldDirector {
+    #[wasm_bindgen(constructor)]
+    pub fn new() -> WorldDirector {
+        WorldDirector { inner: apex_ai::Director::new() }
+    }
+
+    pub fn update(&mut self, speed: f32, altitude: f32, casts: f32, dt: f32) -> f32 {
+        self.inner.update(speed, altitude, casts, dt)
+    }
+
+    #[wasm_bindgen(getter)]
+    pub fn spawn_rate(&self) -> f32 {
+        self.inner.spawn_rate()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

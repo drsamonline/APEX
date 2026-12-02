@@ -12,7 +12,7 @@ Legend: **done** · **next** · **queued** · **blocked**
 | 4 | Superpower VFX framework | 4 | 12–16 | **done** |
 | 5 | Atmosphere, ocean, post-processing | 5 | 17–20 | **done** (ocean is a surface, not FFT) |
 | 6 | Optimisation and hardening | 6 | 21–23 | **done** |
-| 7 | Content, NPC AI, missions, director | 7 | 24–28 | queued |
+| 7 | Content, NPC AI, missions, director | 7 | 24–28 | **done** |
 | 8 | Networking and persistence (optional) | 8 | 29–32 | queued |
 
 ---
@@ -72,7 +72,7 @@ Draw-call audit, hardware decision tree, mobile preset as a first-class path, ob
 
 **Metric.** 60 FPS desktop, 30 FPS mobile, cold start under 15 s.
 
-## Batch 7 — content
+## Batch 7 — content — done
 
 CC0 assets through a Draco/KTX2 pipeline, WASM NPC cognition (behaviour trees + GOAP), data-driven missions, a director that tunes pacing from player telemetry.
 

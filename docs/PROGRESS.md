@@ -4,6 +4,22 @@ A running record of what was built, what was measured, and what was learned. New
 
 ---
 
+## 2026-12-02 — Batch 7, content and NPCs
+
+**Built.**
+
+- `crates/apex-ai`: an NPC decision machine and a world director, both pure and both tested — sight range, attack range, flee threshold, alert decay, and the director's spawn curve all have unit tests.
+- Exported through the same WASM binary as the simulation core, with a TypeScript mirror for clean clones.
+- 8–16 NPCs in a single `InstancedMesh` — one draw call for the whole settlement — moving on the terrain with turn-rate-limited headings.
+- Missions: four, data-driven, evaluated by trigger (`enter-radius`, `survive-seconds`, `reach-altitude`, `alert-npcs`) with live progress in the HUD.
+- Director wired to audio tension, so the mix follows how much trouble the player is in.
+
+**Measured.** AI 0.68 ms for 8 NPCs · 5 of 8 alerted while walking through the settlement · draw calls 21–26 · no page errors.
+
+**Fixed.** Boot time was reported as time-since-load rather than time-to-ready, so it climbed forever; it is now captured once when the loop starts.
+
+---
+
 ## 2026-12-02 — Batch 6, hardening
 
 **Built.**

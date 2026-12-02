@@ -173,6 +173,21 @@ Batch 5 could not answer "no single effect above 1 ms" because there was no way 
 
 That measurement immediately found a bug: the sky pass cost **1.12 ms** on mobile because `scene.background` was being *replaced* with a new `Color` every frame, forcing the renderer to re-resolve its clear colour. Mutating the existing colour instead dropped it to **0.27 ms**.
 
+## Batch 7 gates
+
+| Gate | Target | Measured | Status |
+| :--- | :--- | :--- | :--- |
+| NPC decisions run off the main path | WASM layer | `apex-ai` brain exported through the same binary, TS mirror for clean clones | **pass** |
+| NPCs cost one draw call | — | 8–16 figures in one `InstancedMesh` | **pass** |
+| AI cost | — | **0.68 ms** for 8 NPCs | **pass** |
+| Director reads telemetry | tension from speed, altitude, casts | tension 0.12 at rest, spawn rate 0.47 | **pass** |
+| Missions | data-driven, trigger-evaluated | 4 missions, progress tracked live | **pass** |
+| "The world feels authored" | subjective | not measurable; see below | **unverified** |
+
+### The one gate that cannot be measured
+
+"The world feels authored, not random" is a judgement, not a number. What can be measured is that the systems which produce the *feeling* are running and reacting: NPC alert states change with proximity and noise (5 of 8 alerted while walking through the settlement), the director's tension moves with player behaviour, and missions advance on triggers rather than on a timer. Whether that reads as authored is a playtest question, and it stays open.
+
 ## The full ledger
 
 | Phase | Metric | Status |

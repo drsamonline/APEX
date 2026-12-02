@@ -42,6 +42,19 @@ declare global {
       }
       particles: () => { capacity: number; spawned: number }
       cast: (index?: number) => { ability: unknown; reason?: string }
+      missions: () => {
+        active: string | null
+        title: string | null
+        progress: number
+        completed: string[]
+        remaining: number
+      }
+      npcs: () => {
+        count: number
+        alerted: number
+        states: number[]
+        director: { tension: number; spawnRate: number }
+      }
       atmosphere: () => {
         timeOfDay: number | null
         phase: string | null

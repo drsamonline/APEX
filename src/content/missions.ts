@@ -1,22 +1,21 @@
 /**
- * Batch 7 — data-driven missions and world events. STUB.
+ * Missions.
  *
- * Missions are data, not scripts: the runtime only knows how to satisfy
- * predicates and spawn the referenced entities. That keeps content authoring
- * out of the build step and lets the director assemble missions at runtime.
+ * Data, not scripts: a mission is a list of triggers and the runtime only knows
+ * how to evaluate them. Adding content is adding a row, and the director can
+ * assemble missions at runtime without a build step.
  */
 
-export const PHASE = 7
-
-export type TriggerKind = 'enter-radius' | 'defeat-count' | 'survive-seconds' | 'reach-location'
+export type TriggerKind = 'enter-radius' | 'survive-seconds' | 'reach-altitude' | 'alert-npcs'
 
 export interface Trigger {
   kind: TriggerKind
   x?: number
   z?: number
   radius?: number
-  count?: number
   seconds?: number
+  altitude?: number
+  count?: number
 }
 
 export interface Mission {
@@ -31,15 +30,108 @@ export const MISSIONS: Mission[] = [
   {
     id: 'first-contact',
     title: 'First Contact',
-    brief: 'A gang is shaking down the market. Reach the square before they finish.',
-    triggers: [{ kind: 'enter-radius', x: 40, z: -30, radius: 12 }],
+    brief: 'Walk into the settlement and see who notices.',
+    triggers: [{ kind: 'enter-radius', x: 0, z: 0, radius: 45 }],
     reward: { xp: 120 }
   },
   {
     id: 'hold-the-line',
     title: 'Hold the Line',
-    brief: 'Survive the response team for ninety seconds.',
-    triggers: [{ kind: 'survive-seconds', seconds: 90 }],
+    brief: 'Stay among them for forty seconds without leaving.',
+    triggers: [{ kind: 'survive-seconds', seconds: 40 }],
     reward: { xp: 260, unlock: 'shockwave' }
+  },
+  {
+    id: 'skyline',
+    title: 'Above It All',
+    brief: 'Reach one hundred and twenty metres under your own power.',
+    triggers: [{ kind: 'reach-altitude', altitude: 120 }],
+    reward: { xp: 300, unlock: 'flight-burst' }
+  },
+  {
+    id: 'draw-them-out',
+    title: 'Draw Them Out',
+    brief: 'Get six of them looking for you at once.',
+    triggers: [{ kind: 'alert-npcs', count: 6 }],
+    reward: { xp: 420 }
   }
 ]
+
+export interface MissionRuntimeState {
+  index: number
+  progress: number
+  completed: string[]
+  active: Mission | null
+}
+
+export interface MissionContext {
+  player: { x: number; y: number; z: number }
+  alerted: number
+  dt: number
+}
+
+export class MissionRuntime {
+  readonly state: MissionRuntimeState = {
+    index: 0,
+    progress: 0,
+    completed: [],
+    active: MISSIONS[0] ?? null
+  }
+
+  private elapsed = 0
+  /** Called when a mission completes, for the HUD and the audio sting. */
+  onComplete: ((mission: Mission) => void) | null = null
+
+  update(context: MissionContext): void {
+    const mission = this.state.active
+    if (!mission) return
+
+    this.elapsed += context.dt
+    const trigger = mission.triggers[0]
+    if (!trigger) return
+
+    switch (trigger.kind) {
+      case 'enter-radius': {
+        const dx = context.player.x - (trigger.x ?? 0)
+        const dz = context.player.z - (trigger.z ?? 0)
+        const distance = Math.hypot(dx, dz)
+        this.state.progress = Math.max(0, Math.min(1, 1 - distance / (trigger.radius ?? 45)))
+        if (distance <= (trigger.radius ?? 45)) this.complete(mission)
+        break
+      }
+      case 'survive-seconds': {
+        const needed = trigger.seconds ?? 30
+        this.state.progress = Math.min(1, this.elapsed / needed)
+        if (this.elapsed >= needed) this.complete(mission)
+        break
+      }
+      case 'reach-altitude': {
+        const target = trigger.altitude ?? 100
+        this.state.progress = Math.min(1, Math.max(0, context.player.y / target))
+        if (context.player.y >= target) this.complete(mission)
+        break
+      }
+      case 'alert-npcs': {
+        const needed = trigger.count ?? 5
+        this.state.progress = Math.min(1, context.alerted / needed)
+        if (context.alerted >= needed) this.complete(mission)
+        break
+      }
+    }
+  }
+
+  private complete(mission: Mission): void {
+    if (!this.state.completed.includes(mission.id)) {
+      this.state.completed.push(mission.id)
+      this.onComplete?.(mission)
+    }
+    this.state.index = Math.min(MISSIONS.length, this.state.index + 1)
+    this.state.progress = 0
+    this.elapsed = 0
+    this.state.active = MISSIONS[this.state.index] ?? null
+  }
+
+  get remaining(): number {
+    return MISSIONS.length - this.state.completed.length
+  }
+}

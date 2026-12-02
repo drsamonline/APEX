@@ -29,6 +29,9 @@ import { Weather, type WeatherKind } from './atmosphere/weather'
 import { createWater } from './render/water'
 import { createPost } from './render/post'
 import { PowerRuntime } from './vfx/powers'
+import { NpcManager } from './ai/npcs'
+import { Director } from './ai/brain'
+import { MissionRuntime } from './content/missions'
 import { setWasmBase } from './sim/wasm-module'
 
 /**
@@ -71,6 +74,7 @@ function fail(message: string): void {
 }
 
 const BOOT_START = performance.now()
+let BOOT_DONE = 0
 const params = new URLSearchParams(location.search)
 const benchMode = params.has('bench')
 const benchDuration = Number(params.get('benchMs') ?? 12000)
@@ -118,6 +122,17 @@ async function main(): Promise<void> {
 
   const water = await createWater(bundle.nodeBased)
   sceneBundle.scene.add(water.mesh)
+
+  const npcCount = profile.drawCallBudget >= 80 ? 16 : 8
+  const npcs = new NpcManager(npcCount, groundY, spawn)
+  sceneBundle.scene.add(npcs.mesh)
+
+  const director = new Director()
+  const missions = new MissionRuntime()
+  missions.onComplete = (mission) => {
+    toast(`mission complete — ${mission.title}`)
+    sfx.play('spawn')
+  }
 
   progress(0.58, 'loading simulation core')
   const wasm = await loadWasmCore()
@@ -344,6 +359,20 @@ async function main(): Promise<void> {
 
     sceneBundle.player.rotation.y = input.yaw
 
+    const playerSpeed = Math.hypot(stateBuf[SVX], stateBuf[SVZ])
+    effects.measure('ai', () => npcs.update(dt, { x: px, y: sceneBundle.player.position.y, z: pz }, playerSpeed))
+    const tension = director.update(
+      playerSpeed,
+      sceneBundle.player.position.y,
+      powers.state.casts,
+      dt
+    )
+    sfx.setTension(Math.max(tension, sfx.tension * 0.98))
+    missions.update({
+      player: { x: px + originX, y: sceneBundle.player.position.y, z: pz + originZ },
+      alerted: npcs.alerted,
+      dt
+    })
     effects.measure('powers', () => powers.update(dt))
     effects.measure('particles', () => particles?.update(dt))
     effects.measure('sky', () => dayNight?.update(dt))
@@ -415,8 +444,14 @@ async function main(): Promise<void> {
         maxEnergy: powers.state.maxEnergy,
         particles: particles?.spawned ?? 0,
         phase: `${dayNight ? dayNight.phase : 'day'} · ${weather.kind}`,
+        objective: missions.state.active
+          ? `${missions.state.active.title} ${Math.round(missions.state.progress * 100)}%`
+          : 'all missions complete',
+        npcs: npcs.count,
+        alerted: npcs.alerted,
+        tension: Math.round(tension * 100) / 100,
         quality,
-        bootMs: BOOT_START ? performance.now() - BOOT_START : 0,
+        bootMs: BOOT_DONE ? BOOT_DONE - BOOT_START : 0,
         fxWorst: effects.worst
       },
       now
@@ -444,6 +479,7 @@ async function main(): Promise<void> {
     simMs = 0
   }
 
+  BOOT_DONE = performance.now()
   progress(1, 'ready')
   bootEl.classList.add('is-out')
   window.setTimeout(() => {
@@ -506,16 +542,29 @@ async function main(): Promise<void> {
     effects: () => ({
       worst: effects.worst,
       total: effects.total,
-      all: ['sky', 'weather', 'water', 'particles', 'powers', 'render'].map((name) => ({
+      all: ['sky', 'weather', 'water', 'ai', 'particles', 'powers', 'render'].map((name) => ({
         name,
         ms: effects.get(name)
       }))
     }),
-    bootMs: () => performance.now() - BOOT_START,
+    bootMs: () => (BOOT_DONE ? BOOT_DONE - BOOT_START : performance.now() - BOOT_START),
     setQuality: (next: string) => {
       writeQualityOverride(next as Quality)
       return { saved: next, profiles: Object.keys(PROFILES) }
     },
+    missions: () => ({
+      active: missions.state.active?.id ?? null,
+      title: missions.state.active?.title ?? null,
+      progress: missions.state.progress,
+      completed: [...missions.state.completed],
+      remaining: missions.remaining
+    }),
+    npcs: () => ({
+      count: npcs.count,
+      alerted: npcs.alerted,
+      states: npcs.npcs.map((n) => n.state),
+      director: { tension: director.tension, spawnRate: director.spawnRate }
+    }),
     atmosphere: () => ({
       timeOfDay: dayNight ? +dayNight.time.toFixed(3) : null,
       phase: dayNight ? dayNight.phase : null,
