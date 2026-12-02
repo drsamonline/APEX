@@ -4,6 +4,22 @@ A running record of what was built, what was measured, and what was learned. New
 
 ---
 
+## 2026-12-02 — Play-test fixes
+
+Four things reported, three sign errors and one design mistake:
+
+| Report | Cause | Fix |
+| :--- | :--- | :--- |
+| Character stares at the camera | visor built at `z = +0.155`; the camera is at +Z | visor moved to -Z |
+| Movement feels reversed | same cause — the figure slid away while facing the lens | fixed by the same change |
+| Lean tips backwards | positive X rotation tips the top towards +Z | lean applied negative |
+| Flight does not work | `F` was a key you had to hold | flight is a toggle |
+| Flight pose wrong | arms rotated towards -Z, i.e. forward | swept back with a negative rotation |
+
+The convention is now written down in DECISIONS D15: the figure faces -Z, the camera sits at +Z, a positive X rotation swings a hanging limb forward.
+
+---
+
 ## 2026-12-02 — Ocean: adaptive rate
 
 **Built.** The update rate adapts to the machine: if an inversion costs more than 3 ms the rate halves, down to 6 Hz, and climbs back when there is headroom. The spectrum size now follows the quality preset — 32² low, 64² medium, 128² high.
@@ -61,6 +77,22 @@ A running record of what was built, what was measured, and what was learned. New
 **Measured.** Lead 0.72 m at 60 ms · residual 2.5 × 10⁻⁷ m mean, 4.8 × 10⁻⁷ m max over 10 snapshots and 65 inputs.
 
 **Not built.** A hosted shard and delta world sync. The transport is an interface with one implementation; a WebSocket is one more class.
+
+---
+
+## 2026-12-02 — Play-test fixes
+
+Four things reported, three sign errors and one design mistake:
+
+| Report | Cause | Fix |
+| :--- | :--- | :--- |
+| Character stares at the camera | visor built at `z = +0.155`; the camera is at +Z | visor moved to -Z |
+| Movement feels reversed | same cause — the figure slid away while facing the lens | fixed by the same change |
+| Lean tips backwards | positive X rotation tips the top towards +Z | lean applied negative |
+| Flight does not work | `F` was a key you had to hold | flight is a toggle |
+| Flight pose wrong | arms rotated towards -Z, i.e. forward | swept back with a negative rotation |
+
+The convention is now written down in DECISIONS D15: the figure faces -Z, the camera sits at +Z, a positive X rotation swings a hanging limb forward.
 
 ---
 

@@ -91,8 +91,10 @@ export function createCharacter(palette: CharacterPalette = PORTRAIT_PALETTE): C
     paint(new THREE.SphereGeometry(0.178, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), palette.hair)
       .scale(1, 1.05, 1)
       .translate(0, 0.8, -0.006),
-    // visor: the one emissive surface, so the figure reads at distance
-    paint(new THREE.BoxGeometry(0.2, 0.045, 0.03), palette.accent).translate(0, 0.79, 0.155)
+    // Visor on -Z. The camera sits behind the player at +Z, so anything on the
+    // front of the figure has to be on the negative side or the character spends
+    // the whole game staring down the lens.
+    paint(new THREE.BoxGeometry(0.2, 0.045, 0.03), palette.accent).translate(0, 0.79, -0.155)
   ]
   const body = new THREE.Mesh(mergeAll(bodyParts), bodyMaterial)
   body.name = 'character-body'
@@ -191,16 +193,20 @@ export function createCharacter(palette: CharacterPalette = PORTRAIT_PALETTE): C
     legL.rotation.x = swing * (1 - flyBlend) + flyBlend * -0.32 + airborne * 0.18
     legR.rotation.x = counter * (1 - flyBlend) + flyBlend * -0.18 + airborne * 0.1
 
-    // Arms: counter-swing while running, swept back in flight.
-    armL.rotation.x = counter * 0.9 * (1 - flyBlend) + flyBlend * 0.9
-    armR.rotation.x = swing * 0.9 * (1 - flyBlend) + flyBlend * 0.9
+    // Arms: counter-swing while running, swept back in flight. A hanging limb
+    // rotated positively about X swings towards -Z, which is the direction the
+    // figure faces — so a swept-back flight pose is negative.
+    armL.rotation.x = counter * 0.9 * (1 - flyBlend) + flyBlend * -0.85
+    armR.rotation.x = swing * 0.9 * (1 - flyBlend) + flyBlend * -0.85
     armL.rotation.z = flyBlend * 0.25 + 0.06
     armR.rotation.z = -flyBlend * 0.25 - 0.06
 
-    // Lean into speed, and pitch forward in flight.
+    // Lean into speed, and pitch forward in flight. A positive rotation about X
+    // tips the top of the body towards +Z, which is backwards for a figure
+    // facing -Z — so the lean is applied negative.
     const targetLean = runBlend * 0.12 + flyBlend * (0.25 + Math.min(0.35, state.speed / 60))
     lean += (targetLean - lean) * Math.min(1, dt * 5)
-    inner.rotation.x = lean
+    inner.rotation.x = -lean
   }
 
   const weights = blend as Readonly<Record<AnimState, number>>

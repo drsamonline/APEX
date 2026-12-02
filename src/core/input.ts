@@ -15,6 +15,11 @@ export class InputState {
   /** -1..1 from the on-screen stick; zero on desktop. */
   private touchX = 0
   private touchY = 0
+  /**
+   * Flight is a mode, not a held key. Holding F to stay airborne is not a thing
+   * anyone does; tapping it to switch modes is what every game does.
+   */
+  private flyLatched = false
   private pointerLocked = false
   readonly element: HTMLElement
 
@@ -22,6 +27,11 @@ export class InputState {
     if (e.repeat) return
     const code = e.code
     if (code === 'Tab') return
+    if (code === 'KeyF') {
+      this.flyLatched = !this.flyLatched
+      this.pressedThisTick |= INPUT.FLY
+      return
+    }
     this.keys.add(code)
     const bit = keyToBit(code)
     if (bit) this.pressedThisTick |= bit
@@ -78,6 +88,7 @@ export class InputState {
     if (this.touchY < -0.35) mask |= INPUT.BACK
     if (this.touchX > 0.35) mask |= INPUT.RIGHT
     if (this.touchX < -0.35) mask |= INPUT.LEFT
+    if (this.flyLatched) mask |= INPUT.FLY
     this.held = mask
     return mask | this.pressedThisTick
   }
@@ -99,6 +110,16 @@ export class InputState {
   /** Clear one-shot bits — call after the sim has consumed a tick. */
   consumeEdges(): void {
     this.pressedThisTick = 0
+  }
+
+  /** True while flight mode is latched on. */
+  get flying(): boolean {
+    return this.flyLatched
+  }
+
+  /** Leave flight mode — used by reset. */
+  clearFlight(): void {
+    this.flyLatched = false
   }
 
   get moving(): boolean {
@@ -134,8 +155,6 @@ function keyToBit(code: string): number {
     case 'ShiftLeft':
     case 'ShiftRight':
       return INPUT.SPRINT
-    case 'KeyF':
-      return INPUT.FLY
     case 'KeyC':
     case 'ControlLeft':
       return INPUT.DESCEND

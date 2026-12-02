@@ -123,3 +123,19 @@ Where the Blueprint left a choice open, or where following it literally would ha
 **Why this is the safer trade.** A broken compute path breaks the sea on exactly the machines that have WebGPU — the ones with the best hardware and the highest expectations. A slower CPU path is slow everywhere, visibly, and measurable. Between an unverified optimisation and a verified compromise, the compromise ships.
 
 **Trigger to revisit.** A machine with WebGPU, where the compute path can be written, executed, and compared against the CPU result before it becomes the default.
+
+## D15 — The figure faces -Z, and the lean is negative
+
+**Context.** Play testing reported four things at once: the character stared at the camera, movement felt reversed, flight did not work, and the flight pose looked wrong.
+
+**What was actually wrong.** Three separate sign errors, all downstream of one convention:
+
+- the visor was built at `z = +0.155`, so the face pointed at the camera, which sits at +Z behind the player. Every "reversed movement" report was this: the figure slid away from the camera while looking into it.
+- `inner.rotation.x = lean` was positive. A positive rotation about X tips the top of a body towards +Z — backwards, for a figure facing -Z. The run and flight lean both pitched the wrong way.
+- the flight arm pose used `+0.85`, which swings a hanging arm towards -Z — the facing direction. The arms reached forward instead of sweeping back.
+
+**Decision.** One convention, written down: **the figure faces -Z; the camera sits at +Z; a positive rotation about X swings a hanging limb forward.** The visor is at -Z, the lean is applied negative, and the flight arms are negative.
+
+**Also fixed.** Flight was a key you had to hold. It is a toggle now, which is what a player expects from a mode.
+
+**Consequence.** Three sign errors is a convention that was never written down. It is written down now.
