@@ -3,6 +3,7 @@ import { FixedStepClock } from './core/clock'
 import { InputState } from './core/input'
 import { createRenderer, readRenderInfo, QUALITY } from './render/renderer'
 import { buildScene } from './render/scene'
+import { createTerrainMaterial, setUnlitTerrain } from './render/materials'
 import { CameraRig } from './render/camera'
 import { Profiler } from './render/profiler'
 import { PhysicsClient } from './physics/client'
@@ -12,14 +13,21 @@ import { loadWasmCore } from './sim/wasm-core'
 import { runParityCheck } from './sim/parity'
 import { FIXED_DT, SX, SY, SZ, SVX, SVY, SVZ, STATE_LEN, type SimCore } from './sim/types'
 import { Metrics } from './metrics/collector'
+import { TerrainStreamer } from './world/terrain'
+import { loadTerrainSource } from './world/terrain-source'
+import { setWasmBase } from './sim/wasm-module'
 
 /**
- * APEX — Batch 1 wiring.
+ * APEX — boot and frame loop.
  *
- * Order matters: renderer (capability ladder) → scene → sim core (WASM or TS
- * mirror) → physics worker → loop. Every number on the HUD is measured, not
- * assumed.
+ * Order matters: renderer (capability ladder) → terrain generator → scene →
+ * sim core (WASM or TS mirror) → physics worker → loop. Every number on the HUD
+ * is measured, not assumed.
  */
+
+const SEED = 0xa9e7
+/** Rebase the world origin once the player is this far from it, in metres. */
+const REBASE_DISTANCE = 4096
 
 const canvas = document.getElementById('viewport') as HTMLCanvasElement
 const bootEl = document.getElementById('boot') as HTMLElement
@@ -41,33 +49,40 @@ const benchMode = params.has('bench')
 const benchDuration = Number(params.get('benchMs') ?? 12000)
 
 async function main(): Promise<void> {
+  setWasmBase(document.baseURI)
+  setUnlitTerrain(params.has('unlit'))
   progress(0.08, 'probing renderer…')
   const bundle = await createRenderer(canvas)
   const budget = QUALITY[bundle.backend].maxDrawCalls
 
-  progress(0.32, `${bundle.backend} — building scene`)
-  const sceneBundle = await buildScene(bundle.nodeBased, budget)
+  progress(0.24, 'loading terrain generator')
+  const terrainSource = await loadTerrainSource()
+  const terrainMaterial = await createTerrainMaterial(bundle.nodeBased)
+  const streamer = new TerrainStreamer(terrainSource, terrainMaterial.material, { seed: SEED })
+
+  progress(0.4, `${bundle.backend} — building scene`)
+  const groundY = (x: number, z: number): number => terrainSource.height(SEED, x, z)
+  const sceneBundle = await buildScene(bundle.nodeBased, budget, groundY)
+  sceneBundle.scene.add(streamer.group)
 
   progress(0.58, 'loading simulation core')
   const wasm = await loadWasmCore()
   const sim: SimCore = wasm ?? new TsCore()
 
-  progress(0.72, 'starting physics worker')
-  const physics = new PhysicsClient()
+  progress(0.7, 'starting physics worker')
+  const physics = new PhysicsClient(SEED)
   let physicsError: string | null = null
   physics.setErrorHandler((message) => {
     physicsError = message
     console.error('[apex] physics:', message)
   })
-  await Promise.race([physics.whenReady(), delay(10000)])
+  await Promise.race([physics.whenReady(), delay(12000)])
 
-  // The query world drags Rapier into the page. Load it *after* first paint so
-  // it never sits on the boot path or in the main chunk.
   let query: QueryWorld | undefined
   void import('./physics/query-world')
     .then(({ QueryWorld: QW }) => {
       query = new QW()
-      return query.init()
+      return query.init(SEED)
     })
     .catch((err: unknown) => console.warn('[apex] query world unavailable', err))
 
@@ -81,6 +96,30 @@ async function main(): Promise<void> {
   const stateBuf = new Float32Array(STATE_LEN)
   const targetPos = new THREE.Vector3()
   let firstSync = true
+  let simMs = 0
+  let lastFrameAt = performance.now()
+
+  // --- floating origin -----------------------------------------------------
+  // Physics and rendering both work in origin-relative coordinates. When the
+  // player travels far enough, everything is translated back to zero so f32
+  // precision never has to represent a kilometre-scale position.
+  let originX = 0
+  let originZ = 0
+  let rebases = 0
+
+  const applyRebase = (px: number, pz: number): void => {
+    const nx = Math.round(px)
+    const nz = Math.round(pz)
+    const dx = nx - originX
+    const dz = nz - originZ
+    originX = nx
+    originZ = nz
+    rebases++
+    streamer.rebase(dx, dz)
+    physics.rebase(dx, dz)
+    sceneBundle.obstacles.position.set(-originX, 0, -originZ)
+  }
+
   // FPS from the median of the last 30 frame deltas. An exponential average
   // lags badly on a slow machine and would report a comfortable 60 while the
   // page crawls — the HUD must not flatter us.
@@ -88,8 +127,6 @@ async function main(): Promise<void> {
   let frameDeltaCursor = 0
   let frameDeltaCount = 0
   let fps = 60
-  let simMs = 0
-  let lastFrameAt = performance.now()
 
   const resize = (): void => {
     const w = canvas.clientWidth || window.innerWidth
@@ -147,17 +184,21 @@ async function main(): Promise<void> {
       sceneBundle.player.position.set(stateBuf[SX], stateBuf[SY], stateBuf[SZ])
     }
 
+    const px = sceneBundle.player.position.x
+    const pz = sceneBundle.player.position.z
+
+    // --- floating origin ---
+    if (Math.abs(px + originX) > REBASE_DISTANCE || Math.abs(pz + originZ) > REBASE_DISTANCE) {
+      applyRebase(px, pz)
+    }
+
+    // --- terrain streaming (world coordinates) ---
+    streamer.update(px + originX, pz + originZ)
+    query?.follow(px + originX, pz + originZ)
+
     sceneBundle.player.rotation.y = input.yaw
 
-    rig.update(
-      sceneBundle.player.position.x,
-      sceneBundle.player.position.y,
-      sceneBundle.player.position.z,
-      input.yaw,
-      input.pitch,
-      dt,
-      query
-    )
+    rig.update(px, sceneBundle.player.position.y, pz, input.yaw, input.pitch, dt, query)
 
     bundle.renderer.render(sceneBundle.scene, rig.camera)
 
@@ -176,6 +217,7 @@ async function main(): Promise<void> {
     if (frameDeltaCount < frameDeltas.length) frameDeltaCount++
     const sortedDeltas = Array.from(frameDeltas.subarray(0, frameDeltaCount)).sort((a, b) => a - b)
     fps = 1000 / sortedDeltas[Math.floor(sortedDeltas.length / 2)]
+
     profiler.update(
       {
         backend: bundle.backend,
@@ -188,7 +230,9 @@ async function main(): Promise<void> {
         drawCalls: info.calls,
         triangles: info.triangles,
         steps,
-        drawCallBudget: budget
+        drawCallBudget: budget,
+        chunks: streamer.stats.resident,
+        chunkBuildMs: streamer.stats.lastBuildMs
       },
       now
     )
@@ -208,16 +252,23 @@ async function main(): Promise<void> {
 
   if (physicsError) console.warn('[apex] physics reported an error during boot')
 
-  // --- public surface for the metric harness and for debugging ---
   window.__APEX = {
     backend: bundle.backend,
     core: sim.backend,
     adapter: bundle.adapterInfo,
-    groundMaterial: sceneBundle.groundMaterialIsNode ? 'tsl' : 'standard',
-    groundMaterialError: sceneBundle.groundMaterialError ?? null,
+    terrainBackend: terrainSource.backend,
+    terrainMaterial: terrainMaterial.nodeBased ? 'tsl' : 'standard',
+    groundMaterialError: terrainMaterial.error ?? null,
     rendererInitMs: bundle.initMs,
     physicsBuildMs: physics.buildMs,
     colliders: physics.colliderCount,
+    chunks: () => ({ ...streamer.stats }),
+    resetChunkStats: () => streamer.resetStats(),
+    benchChunks: (n?: number) => streamer.benchBuild(n),
+    heightAt: (x: number, z: number) => terrainSource.height(SEED, x, z),
+    origin: () => ({ x: originX, z: originZ, rebases }),
+    teleport: (x: number, z: number) => physics.teleport(x, z),
+    rebaseNow: () => applyRebase(sceneBundle.player.position.x, sceneBundle.player.position.z),
     report: () => metrics.summary(),
     state: () => {
       sim.read(stateBuf)
@@ -232,7 +283,7 @@ async function main(): Promise<void> {
     },
     stop: () => cancelAnimationFrame(raf),
     parity: () => runParityCheck(),
-    debug: { scene: sceneBundle.scene, renderer: bundle.renderer, physics, sim }
+    debug: { scene: sceneBundle.scene, renderer: bundle.renderer, physics, sim, streamer }
   }
 
   if (benchMode) {

@@ -177,13 +177,8 @@ impl Core {
         self.px += self.vx * dt;
         self.py += self.vy * dt;
         self.pz += self.vz * dt;
-        if self.py <= 0.0 {
-            self.py = 0.0;
-            if self.vy < 0.0 {
-                self.vy = 0.0;
-            }
-            self.grounded = true;
-        }
+        // No hard floor: the ground is terrain and only the physics worker knows
+        // where it is. Grounding arrives through `set_grounded`.
 
         self.frame = self.frame.wrapping_add(1);
     }
@@ -260,6 +255,38 @@ impl Core {
     pub fn version(&self) -> String {
         env!("CARGO_PKG_VERSION").to_string()
     }
+}
+
+// ---------------------------------------------------------------------------
+// Terrain surface.
+//
+// The generator lives in `apex-terrain` as a pure library; these thin wrappers
+// put it behind the same WASM module as the simulation core so the page loads
+// one binary, not two.
+// ---------------------------------------------------------------------------
+
+/// World height in metres at a world position.
+#[wasm_bindgen]
+pub fn terrain_height(seed: u32, x: f32, z: f32) -> f32 {
+    apex_terrain::height(seed, x, z)
+}
+
+/// A square patch of heights, `(res+1)^2` values, row-major in z then x.
+#[wasm_bindgen]
+pub fn terrain_chunk(seed: u32, x0: f32, z0: f32, size: f32, res: u32) -> Vec<f32> {
+    apex_terrain::chunk(seed, x0, z0, size, res)
+}
+
+/// Biome id for a point, given its height, slope and moisture.
+#[wasm_bindgen]
+pub fn terrain_biome(h: f32, slope: f32, moisture: f32) -> u32 {
+    apex_terrain::biome(h, slope, moisture)
+}
+
+/// Moisture field in [0,1].
+#[wasm_bindgen]
+pub fn terrain_moisture(seed: u32, x: f32, z: f32) -> f32 {
+    apex_terrain::moisture(seed, x, z)
 }
 
 #[cfg(test)]

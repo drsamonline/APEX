@@ -4,7 +4,8 @@ export interface InitMessage {
   type: 'init'
   seed: number
   gravity: number
-  spawn: { x: number; y: number; z: number }
+  /** Page base URL, so the worker can find `wasm/` without `document`. */
+  baseUrl: string
 }
 
 export interface StepMessage {
@@ -23,12 +24,31 @@ export interface ResetMessage {
   seq: number
 }
 
-export type ToWorker = InitMessage | StepMessage | ResetMessage
+/** Floating-origin rebase: translate every body by (-dx, -dz). */
+export interface RebaseMessage {
+  type: 'rebase'
+  seq: number
+  dx: number
+  dz: number
+}
+
+/** Move the capsule outright. Used by the debug harness to force streaming. */
+export interface TeleportMessage {
+  type: 'teleport'
+  seq: number
+  x: number
+  z: number
+}
+
+export type ToWorker = InitMessage | StepMessage | ResetMessage | RebaseMessage | TeleportMessage
 
 export interface ReadyMessage {
   type: 'ready'
   buildMs: number
   colliderCount: number
+  spawn: { x: number; y: number; z: number }
+  terrainBuildMs: number
+  terrainBackend: 'wasm' | 'ts'
 }
 
 export interface StateMessage {
@@ -40,6 +60,8 @@ export interface StateMessage {
   grounded: boolean
   /** Worker-side time for the step, milliseconds. */
   stepMs: number
+  /** How many times the terrain heightfield has been rebuilt. */
+  terrainBuilds: number
 }
 
 export interface ErrorMessage {

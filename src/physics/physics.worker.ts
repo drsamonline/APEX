@@ -2,18 +2,20 @@
  * Physics worker — owns collision resolution, never owns time.
  *
  * The page sends exactly one `step` per fixed tick at 1/60 s and the worker
- * answers with the resolved transform. There is no `setInterval`, no internal
- * accumulator, and no rendering here: the one-clock rule from the Blueprint.
+ * answers with the resolved transform. No `setInterval`, no internal
+ * accumulator, no rendering: the one-clock rule from the Blueprint.
  *
- * Rapier's kinematic character controller resolves the capsule against the
- * static world (slide, step-up, slope limit, snap-to-ground). The sim core
- * decides *where the player wants to be*; this worker decides *where they can
- * actually be*.
+ * Batch 2 adds terrain. A Rapier heightfield follows the player, rebuilt when
+ * they leave the middle of the region, and the props are seated on the same
+ * height function the renderer draws.
  */
 import RAPIER from '@dimforge/rapier3d-compat'
-import { generateLayout } from '../world/layout'
 import { CAPSULE_HALF_HEIGHT, CAPSULE_RADIUS } from './constants'
 import type { FromWorker, ToWorker } from './protocol'
+import { generateLayout } from '../world/layout'
+import { loadTerrainSource, terrainSourceSync, type TerrainSource } from '../world/terrain-source'
+import { findSpawn } from '../world/spawn'
+import { setWasmBase } from '../sim/wasm-module'
 
 interface WorkerScope {
   postMessage(message: FromWorker): void
@@ -22,6 +24,10 @@ interface WorkerScope {
 
 const scope = self as unknown as WorkerScope
 
+/** Side length of the terrain collider region, in metres. */
+const REGION = 640
+/** Cells per side of the heightfield. Higher is more accurate and slower. */
+const REGION_RES = 160
 
 let world: RAPIER.World | null = null
 let body: RAPIER.RigidBody | null = null
@@ -29,10 +35,16 @@ let collider: RAPIER.Collider | null = null
 let controller: RAPIER.KinematicCharacterController | null = null
 let spawn = { x: 0, y: 3.2, z: 6 }
 let colliderCount = 0
-/** Ground contact from the previous step — see the note in `step()`. */
 let lastGrounded = false
 
-/** Yaw-then-tilt quaternion, written without pulling in a math library. */
+let source: TerrainSource | null = null
+let seed = 0xa9e7
+let terrainBody: RAPIER.RigidBody | null = null
+let terrainCentre = { x: Number.NaN, z: Number.NaN }
+let terrainBuilds = 0
+let terrainBuildMs = 0
+let propBodies: RAPIER.RigidBody[] = []
+
 function quat(yaw: number, tilt: number): { x: number; y: number; z: number; w: number } {
   const hy = yaw * 0.5
   const hx = tilt * 0.5
@@ -40,40 +52,89 @@ function quat(yaw: number, tilt: number): { x: number; y: number; z: number; w: 
   const sy = Math.sin(hy)
   const cx = Math.cos(hx)
   const sx = Math.sin(hx)
-  // q = qYaw * qTilt
-  return {
-    x: cy * sx,
-    y: sy * cx,
-    z: -sy * sx,
-    w: cy * cx
-  }
+  return { x: cy * sx, y: sy * cx, z: -sy * sx, w: cy * cx }
 }
 
-async function init(seed: number, gravity: number, spawnPoint: { x: number; y: number; z: number }): Promise<void> {
+/** Height of the terrain at a world position, or 0 before the source loads. */
+function groundY(x: number, z: number): number {
+  const s = source ?? terrainSourceSync()
+  return s.height(seed, x, z)
+}
+
+function buildTerrain(cx: number, cz: number): void {
+  if (!world || !source) return
   const t0 = performance.now()
+
+  if (terrainBody) {
+    world.removeRigidBody(terrainBody)
+    terrainBody = null
+  }
+
+  const n = REGION_RES
+  const step = REGION / n
+  const half = REGION / 2
+  // Rapier's heightfield is indexed [xIndex * (n + 1) + zIndex] — measured, not
+  // guessed. Transposing this mirrors the collision surface across the diagonal
+  // and the player falls through hills that look solid.
+  const heights = new Float32Array((n + 1) * (n + 1))
+  for (let xi = 0; xi <= n; xi++) {
+    const x = cx - half + xi * step
+    for (let zi = 0; zi <= n; zi++) {
+      const z = cz - half + zi * step
+      heights[xi * (n + 1) + zi] = source.height(seed, x, z)
+    }
+  }
+
+  terrainBody = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(cx, 0, cz))
+  world.createCollider(
+    RAPIER.ColliderDesc.heightfield(n, n, heights, { x: REGION, y: 1, z: REGION })
+      .setFriction(0.95)
+      .setRestitution(0.0),
+    terrainBody
+  )
+
+  terrainCentre = { x: cx, z: cz }
+  terrainBuilds++
+  terrainBuildMs = performance.now() - t0
+}
+
+/** Keep the heightfield under the player; rebuild only when they leave the middle. */
+function ensureTerrain(px: number, pz: number): void {
+  const drift = Math.max(Math.abs(px - terrainCentre.x), Math.abs(pz - terrainCentre.z))
+  if (Number.isFinite(drift) && drift < REGION * 0.2) return
+  const cell = REGION * 0.5
+  buildTerrain(Math.round(px / cell) * cell, Math.round(pz / cell) * cell)
+}
+
+function buildProps(): void {
+  if (!world) return
+  for (const rb of propBodies) world.removeRigidBody(rb)
+  propBodies = []
+  for (const o of generateLayout(seed, groundY)) {
+    const rb = world.createRigidBody(
+      RAPIER.RigidBodyDesc.fixed().setTranslation(o.x, o.y, o.z).setRotation(quat(o.yaw, o.tilt))
+    )
+    world.createCollider(RAPIER.ColliderDesc.cuboid(o.hx, o.hy, o.hz), rb)
+    propBodies.push(rb)
+  }
+  colliderCount = propBodies.length + 1
+}
+
+async function init(initSeed: number, gravity: number, baseUrl: string): Promise<void> {
+  const t0 = performance.now()
+  setWasmBase(baseUrl)
   await RAPIER.init()
-  spawn = spawnPoint
+  seed = initSeed
+  source = await loadTerrainSource()
+
+  const start = findSpawn(source, seed)
+  spawn = { x: start.x, y: start.y + 2.5, z: start.z }
 
   world = new RAPIER.World({ x: 0, y: gravity, z: 0 })
   world.timestep = 1 / 60
 
-  // Ground slab.
-  const groundBody = world.createRigidBody(
-    RAPIER.RigidBodyDesc.fixed().setTranslation(0, -1, 0)
-  )
-  world.createCollider(RAPIER.ColliderDesc.cuboid(600, 1, 600), groundBody)
-
-  // Deterministic props — the same layout the renderer draws.
-  colliderCount = 1
-  for (const o of generateLayout(seed)) {
-    const rb = world.createRigidBody(
-      RAPIER.RigidBodyDesc.fixed()
-        .setTranslation(o.x, o.y, o.z)
-        .setRotation(quat(o.yaw, o.tilt))
-    )
-    world.createCollider(RAPIER.ColliderDesc.cuboid(o.hx, o.hy, o.hz), rb)
-    colliderCount++
-  }
+  buildTerrain(spawn.x, spawn.z)
+  buildProps()
 
   body = world.createRigidBody(
     RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(spawn.x, spawn.y, spawn.z)
@@ -84,17 +145,20 @@ async function init(seed: number, gravity: number, spawnPoint: { x: number; y: n
   )
 
   controller = world.createCharacterController(0.02)
-  controller.enableAutostep(0.45, 0.2, true)
-  controller.enableSnapToGround(0.4)
-  controller.setMaxSlopeClimbAngle((50 * Math.PI) / 180)
-  controller.setMinSlopeSlideAngle((32 * Math.PI) / 180)
+  controller.enableAutostep(0.5, 0.25, true)
+  controller.enableSnapToGround(0.45)
+  controller.setMaxSlopeClimbAngle((52 * Math.PI) / 180)
+  controller.setMinSlopeSlideAngle((34 * Math.PI) / 180)
   controller.setApplyImpulsesToDynamicBodies(true)
   controller.setCharacterMass(80)
 
   scope.postMessage({
     type: 'ready',
     buildMs: performance.now() - t0,
-    colliderCount
+    colliderCount,
+    spawn: { ...spawn },
+    terrainBuildMs,
+    terrainBackend: source.backend
   })
 }
 
@@ -103,10 +167,8 @@ function step(seq: number, dt: number, dx: number, dy: number, dz: number): void
   const t0 = performance.now()
 
   // Standing on something: suppress the downward component the sim keeps
-  // generating from gravity. The controller will happily translate the capsule
-  // by it a few millimetres per step, which reads as the character slowly
-  // sinking into the floor. Snap-to-ground already handles walking downhill, so
-  // dropping the component here costs nothing and stops the creep.
+  // generating from gravity, which would otherwise translate the capsule a few
+  // millimetres per step and read as a slow sink into the ground.
   const pushDown = lastGrounded && dy < 0 ? 0 : dy
 
   world.timestep = dt
@@ -117,8 +179,9 @@ function step(seq: number, dt: number, dx: number, dy: number, dz: number): void
   world.step()
 
   const p = body.translation()
-  // Fell out of the world: put the capsule back rather than lose it.
-  if (p.y < -40) {
+  ensureTerrain(p.x, p.z)
+
+  if (p.y < -400) {
     body.setTranslation({ x: spawn.x, y: spawn.y, z: spawn.z }, true)
     body.setNextKinematicTranslation({ x: spawn.x, y: spawn.y, z: spawn.z })
   }
@@ -132,7 +195,40 @@ function step(seq: number, dt: number, dx: number, dy: number, dz: number): void
     y: body.translation().y,
     z: body.translation().z,
     grounded: lastGrounded,
-    stepMs: performance.now() - t0
+    stepMs: performance.now() - t0,
+    terrainBuilds
+  })
+}
+
+/** Translate the whole world. Used by the floating-origin rebase. */
+function rebase(dx: number, dz: number, seq: number): void {
+  if (!world || !body) return
+  const t = body.translation()
+  body.setTranslation({ x: t.x - dx, y: t.y, z: t.z - dz }, true)
+  body.setNextKinematicTranslation({ x: t.x - dx, y: t.y, z: t.z - dz })
+  spawn = { x: spawn.x - dx, y: spawn.y, z: spawn.z - dz }
+
+  if (terrainBody) {
+    terrainBody.setTranslation(
+      { x: terrainCentre.x - dx, y: 0, z: terrainCentre.z - dz },
+      true
+    )
+    terrainCentre = { x: terrainCentre.x - dx, z: terrainCentre.z - dz }
+  }
+  for (const rb of propBodies) {
+    const p = rb.translation()
+    rb.setTranslation({ x: p.x - dx, y: p.y, z: p.z - dz }, true)
+  }
+
+  scope.postMessage({
+    type: 'state',
+    seq,
+    x: body.translation().x,
+    y: body.translation().y,
+    z: body.translation().z,
+    grounded: lastGrounded,
+    stepMs: 0,
+    terrainBuilds
   })
 }
 
@@ -141,29 +237,54 @@ scope.onmessage = (event: MessageEvent<ToWorker>): void => {
   try {
     switch (msg.type) {
       case 'init':
-        void init(msg.seed, msg.gravity, msg.spawn).catch((err: unknown) => {
+        void init(msg.seed, msg.gravity, msg.baseUrl).catch((err: unknown) => {
           scope.postMessage({ type: 'error', message: String(err) })
         })
         break
       case 'step':
         step(msg.seq, msg.dt, msg.dx, msg.dy, msg.dz)
         break
-      case 'reset':
+      case 'reset': {
         lastGrounded = false
         if (body) {
-          body.setTranslation({ x: spawn.x, y: spawn.y, z: spawn.z }, true)
-          body.setNextKinematicTranslation({ x: spawn.x, y: spawn.y, z: spawn.z })
+          const y = groundY(spawn.x, spawn.z) + 2.5
+          body.setTranslation({ x: spawn.x, y, z: spawn.z }, true)
+          body.setNextKinematicTranslation({ x: spawn.x, y, z: spawn.z })
+          scope.postMessage({
+            type: 'state',
+            seq: msg.seq,
+            x: spawn.x,
+            y,
+            z: spawn.z,
+            grounded: false,
+            stepMs: 0,
+            terrainBuilds
+          })
         }
+        break
+      }
+      case 'rebase':
+        rebase(msg.dx, msg.dz, msg.seq)
+        break
+      case 'teleport': {
+        if (!body) break
+        lastGrounded = false
+        const y = groundY(msg.x, msg.z) + 3
+        body.setTranslation({ x: msg.x, y, z: msg.z }, true)
+        body.setNextKinematicTranslation({ x: msg.x, y, z: msg.z })
+        ensureTerrain(msg.x, msg.z)
         scope.postMessage({
           type: 'state',
           seq: msg.seq,
-          x: spawn.x,
-          y: spawn.y,
-          z: spawn.z,
+          x: msg.x,
+          y,
+          z: msg.z,
           grounded: false,
-          stepMs: 0
+          stepMs: 0,
+          terrainBuilds
         })
         break
+      }
     }
   } catch (err) {
     scope.postMessage({ type: 'error', message: err instanceof Error ? err.message : String(err) })

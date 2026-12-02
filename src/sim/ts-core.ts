@@ -99,11 +99,8 @@ export class TsCore implements SimCore {
     this.px += this.vx * dt
     this.py += this.vy * dt
     this.pz += this.vz * dt
-    if (this.py <= 0) {
-      this.py = 0
-      if (this.vy < 0) this.vy = 0
-      this.grounded = true
-    }
+    // No hard floor here: the ground is terrain, and only the physics worker
+    // knows where it is. Grounding arrives through setGrounded().
 
     this.frame = (this.frame + 1) >>> 0
   }

@@ -31,9 +31,16 @@ export interface Obstacle {
 export const WORLD_HALF_EXTENT = 400
 export const SPAWN = { x: 0, y: 3.2, z: 6 }
 
-export function generateLayout(seed = 0xa9e7): Obstacle[] {
+/**
+ * @param groundY Height of the ground at a world position. Props are seated on
+ *   it, so the same layout stands correctly on any terrain. The physics worker
+ *   and the renderer must pass the same function or props will float.
+ */
+export function generateLayout(seed = 0xa9e7, groundY?: (x: number, z: number) => number): Obstacle[] {
   const rng = new Rng(seed)
   const out: Obstacle[] = []
+  const seat = (x: number, z: number, halfHeight: number): number =>
+    (groundY ? groundY(x, z) : 0) + halfHeight
 
   // Ring of pillars — the collision test the capsule must slide around.
   const pillars = 14
@@ -41,10 +48,12 @@ export function generateLayout(seed = 0xa9e7): Obstacle[] {
     const a = (i / pillars) * Math.PI * 2
     const r = 16 + (i % 3) * 2.5
     const h = rng.range(3, 7)
+    const px = Math.cos(a) * r
+    const pz = Math.sin(a) * r
     out.push({
-      x: Math.cos(a) * r,
-      y: h / 2,
-      z: Math.sin(a) * r,
+      x: px,
+      y: seat(px, pz, h / 2),
+      z: pz,
       hx: 0.9,
       hy: h / 2,
       hz: 0.9,
@@ -61,10 +70,12 @@ export function generateLayout(seed = 0xa9e7): Obstacle[] {
     const hx = rng.range(1.2, 4.5)
     const hy = rng.range(0.6, 3.4)
     const hz = rng.range(1.2, 4.5)
+    const bx = Math.cos(a) * r
+    const bz = Math.sin(a) * r
     out.push({
-      x: Math.cos(a) * r,
-      y: hy,
-      z: Math.sin(a) * r,
+      x: bx,
+      y: seat(bx, bz, hy),
+      z: bz,
       hx,
       hy,
       hz,
@@ -78,10 +89,12 @@ export function generateLayout(seed = 0xa9e7): Obstacle[] {
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * Math.PI * 2 + Math.PI / 8
     const r = 30
+    const rx = Math.cos(a) * r
+    const rz = Math.sin(a) * r
     out.push({
-      x: Math.cos(a) * r,
-      y: 1.35,
-      z: Math.sin(a) * r,
+      x: rx,
+      y: seat(rx, rz, 1.35),
+      z: rz,
       hx: 6,
       hy: 0.35,
       hz: 5,

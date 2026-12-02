@@ -6,11 +6,19 @@ declare global {
       backend: string
       core: string
       adapter: string
-      groundMaterial: string
+      terrainBackend: string
+      terrainMaterial: string
       groundMaterialError: string | null
       rendererInitMs: number
       physicsBuildMs: number
       colliders: number
+      chunks: () => Record<string, number | boolean>
+      resetChunkStats: () => void
+      benchChunks: (n?: number) => { avg: number; max: number; min: number }
+      heightAt: (x: number, z: number) => number
+      origin: () => { x: number; z: number; rebases: number }
+      teleport: (x: number, z: number) => void
+      rebaseNow: () => void
       report: () => MetricSummary
       state: () => number[]
       physics: () => { x: number; y: number; z: number; grounded: boolean }
@@ -24,7 +32,7 @@ declare global {
         wasmChecksum?: number
         delta?: number
       }>
-      debug: { scene: unknown; renderer: unknown; physics: unknown; sim: unknown }
+      debug: { scene: unknown; renderer: unknown; physics: unknown; sim: unknown; streamer: unknown }
     }
   }
 }

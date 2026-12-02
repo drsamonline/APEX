@@ -7,7 +7,7 @@ Legend: **done** · **next** · **queued** · **blocked**
 | # | Batch | Phase | Weeks | Status |
 | ---: | :--- | :--- | :--- | :--- |
 | 1 | Rendering spine, dual sim core, physics worker | 1 | 1–3 | **done** |
-| 2 | Streamed terrain, LOD, scatter, floating origin | 2 | 4–7 | **next** |
+| 2 | Streamed terrain, LOD, scatter, floating origin | 2 | 4–7 | **mostly done** |
 | 3 | Character feel: slopes, flight, CCD, physics LOD | 3 | 8–11 | queued |
 | 4 | Superpower VFX framework | 4 | 12–16 | queued |
 | 5 | Atmosphere, ocean, post-processing | 5 | 17–20 | queued |
@@ -27,7 +27,7 @@ Legend: **done** · **next** · **queued** · **blocked**
 
 ---
 
-## Batch 2 — next
+## Batch 2 — mostly done
 
 **Goal.** An infinite, deterministic world that streams without hitches, at 60 FPS.
 
@@ -41,6 +41,8 @@ Legend: **done** · **next** · **queued** · **blocked**
 6. Scatter: `@three.ez/instanced-mesh` with per-instance frustum culling and LOD for vegetation and rocks.
 
 **Metric.** 60 FPS flying across biome boundaries; no chunk load above 20 ms.
+
+**Delivered:** items 1–5. **Open:** item 6, InstancedMesh2 scatter — deferred to Batch 7, where there are real assets to scatter rather than boxes.
 
 **Deliberate deviation.** The Blueprint specifies a cube-sphere planet. Batch 2 delivers a streamed heightfield quadtree with floating-origin rebase instead — the same streaming and precision machinery, without planet topology. Recorded as DECISIONS D9 with the trigger for revisiting.
 

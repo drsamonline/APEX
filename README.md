@@ -1,6 +1,6 @@
 # APEX
 
-A browser-based open-world superpower simulation built on Three.js (WebGPU + TSL), Rust/WASM and Rapier. **Batch 1 of 7 is playable.**
+A browser-based open-world superpower simulation built on Three.js (WebGPU + TSL), Rust/WASM and Rapier. **Batches 1 and 2 are playable: a streamed, procedurally generated world you can walk and fly across.**
 
 The target is not photorealism. It is systemic depth and responsiveness inside a 16.67 ms frame budget, on desktop and mobile, with no install.
 
@@ -15,6 +15,9 @@ The target is not photorealism. It is systemic depth and responsiveness inside a
 - **TSL ground material.** One shader source, compiled to WGSL and GLSL. No raw WGSL or GLSL anywhere in the project.
 - **Profiler HUD.** FPS, frame time, main-thread CPU, sim tick cost, worker RTT, draw calls against budget, triangles, steps per frame.
 - **44 colliders, 7 draw calls.** Obstacle layout is generated once from a seed and consumed by both physics and rendering, so geometry can never disagree.
+- **Streamed terrain.** A quadtree of chunks around the player, built nearest-first against a 2.5 ms per-frame budget, with LOD, aprons over the seams, and analytic normals. Deterministic from a seed, so a chunk can be thrown away and regenerated identically.
+- **Terrain that is solid.** A Rapier heightfield follows the player in the worker; terrain and physics agree to within 0.34 m.
+- **Floating origin.** At 4 km the world rebases under the player, in the renderer and in every physics body, so f32 never has to represent a kilometre-scale position.
 
 Stubbed and ready for their batch: terrain streaming (2), instanced scatter (2), ability schema (4), atmosphere (5), NPC cognition (7), missions (7), networking (8).
 
@@ -122,11 +125,12 @@ Measured in headless Chromium with SwiftShader (software rasterisation), so fram
 
 | Gate | Target | Measured | Status |
 | :--- | :--- | :--- | :--- |
-| Main-thread CPU | < 8 ms | 4.8 ms p50 @ 960×600 | **pass** (software-rendered upper bound) |
-| Draw calls, desktop | < 100 | 7 p50, 14 max | **pass** |
+| Main-thread CPU | < 8 ms | 2.8 ms p50 with the WASM core | **pass** (software-rendered upper bound) |
+| Draw calls, desktop | < 100 | 16–24 with terrain | **pass** |
 | 60 FPS desktop | 60 | not measurable in software raster | **unverified** |
 | WASM core live in browser | — | `core: wasm`, parity delta 5.95e-5 | **verified** |
-| No chunk-load spike > 20 ms | — | no streaming yet | Batch 2 |
+| Chunk load | no frame > 20 ms | 2–8 ms typical, 42 ms worst | **unverified** — see METRICS |
+| Terrain/physics agreement | < 1 m | 0.03–0.34 m | **pass** |
 
 Full ledger and the method: [docs/METRICS.md](docs/METRICS.md).
 

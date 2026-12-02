@@ -24,6 +24,10 @@ export class PhysicsClient {
   ready = false
   buildMs = 0
   colliderCount = 0
+  spawn = { x: 0, y: 6, z: 6 }
+  terrainBuildMs = 0
+  terrainBackend: 'wasm' | 'ts' = 'ts'
+  terrainBuilds = 0
   /** Round-trip time of the most recent completed step, milliseconds. */
   rttMs = 0
   /** Worker-side cost of the most recent step, milliseconds. */
@@ -46,12 +50,7 @@ export class PhysicsClient {
     this.worker.onerror = (event) => {
       this.onError?.(event.message || 'physics worker crashed')
     }
-    this.post({
-      type: 'init',
-      seed,
-      gravity,
-      spawn: { x: 0, y: 3.2, z: 6 }
-    })
+    this.post({ type: 'init', seed, gravity, baseUrl: document.baseURI })
   }
 
   whenReady(): Promise<void> {
@@ -84,6 +83,18 @@ export class PhysicsClient {
     this.post({ type: 'reset', seq: this.seq })
   }
 
+  /** Move the capsule outright — debug and test harness only. */
+  teleport(x: number, z: number): void {
+    this.seq++
+    this.post({ type: 'teleport', seq: this.seq, x, z })
+  }
+
+  /** Translate every body in the worker. Part of the floating-origin rebase. */
+  rebase(dx: number, dz: number): void {
+    this.seq++
+    this.post({ type: 'rebase', seq: this.seq, dx, dz })
+  }
+
   /** Capsule centre → feet, for placing the rendered mesh. */
   get feetOffset(): number {
     return CAPSULE_CENTRE_OFFSET
@@ -109,6 +120,12 @@ export class PhysicsClient {
         this.ready = true
         this.buildMs = msg.buildMs
         this.colliderCount = msg.colliderCount
+        this.spawn = msg.spawn
+        this.terrainBuildMs = msg.terrainBuildMs
+        this.terrainBackend = msg.terrainBackend
+        this.state.x = msg.spawn.x
+        this.state.y = msg.spawn.y
+        this.state.z = msg.spawn.z
         this.onReady?.()
         break
       case 'state': {
@@ -125,6 +142,7 @@ export class PhysicsClient {
         this.state.z = msg.z
         this.state.grounded = msg.grounded
         this.stepMs = msg.stepMs
+        this.terrainBuilds = msg.terrainBuilds
         break
       }
       case 'error':

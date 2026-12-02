@@ -65,3 +65,37 @@ Where the Blueprint left a choice open, or where following it literally would ha
 **Decision.** No shadow map. A canvas radial-gradient contact shadow follows the capsule at zero GPU cost.
 
 **Consequence.** Revisit in Batch 5 with cascaded shadow maps behind the quality preset, once there is something worth casting shadows.
+
+## D9 — A streamed heightfield quadtree, not a cube-sphere planet
+
+**Context.** The Blueprint specifies cube-sphere quadtree terrain from `AskAlice/threejs-worldgen`, so the world can be seen from orbit and wraps without seams.
+
+**Decision.** Batch 2 delivers a streamed heightfield quadtree with a floating-origin rebase: the same streaming, LOD and precision machinery, without planet topology. World extent is effectively unbounded, because the origin rebases at 4 km and chunks are generated on demand from a seed.
+
+**Why.** A cube-sphere is only worth its cost when the world has to wrap or be viewed from orbit. Neither is on the critical path to a playable sandbox, and the cube-sphere version cannot be validated in this environment. The streamer is written behind a `TerrainStreamer` interface precisely so it can be replaced.
+
+**Trigger to revisit.** A requirement to see the world from orbit, or a world that must wrap. At that point `world/terrain.ts` is refactored onto cube-sphere faces and nothing else changes.
+
+## D10 — Scatter waits for assets
+
+**Context.** Batch 2 also specifies `InstancedMesh2` scatter with per-instance culling and LOD.
+
+**Decision.** Not delivered yet. Scattering boxes on a hillside proves nothing about the pipeline; the value arrives with real vegetation models in Batch 7.
+
+**Consequence.** Draw calls stay at 16–24 instead of dropping to ~10. Recorded as open, not as done.
+
+## D11 — Terrain normals are computed, not accumulated
+
+**Context.** `computeVertexNormals()` averages only the faces a vertex owns. At a chunk border that is half a neighbourhood, so the normal leans towards the missing side and every chunk edge renders as a dark crease — a grid of lines across the world.
+
+**Decision.** Central differences over a padded height sample: one extra generator call per chunk, exact, seamless, and cheaper than the accumulate-and-normalise pass.
+
+**Consequence.** Chunk borders are invisible. The same padded sample feeds the apron's normals, which is what stops the LOD skirt rendering as a black band.
+
+## D12 — Rapier heightfields are indexed `[xIndex * (n + 1) + zIndex]`
+
+**Context.** Rapier's heightfield row/column order is not documented in a way that survives contact with the API. The first implementation was transposed, which mirrors the collision surface across the diagonal: the player fell through hills that were visibly solid, and stood on ground that was not there.
+
+**Decision.** Measured it — a 4×4 heightfield with `height = i*10 + j`, then raycast at known points to see which axis each index followed. The answer is recorded here and in both call sites.
+
+**Consequence.** Terrain and physics now agree to 0.03–0.34 m, the latter being the character controller's offset.

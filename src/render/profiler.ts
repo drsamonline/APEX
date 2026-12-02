@@ -18,6 +18,8 @@ export interface ProfilerSample {
   triangles: number
   steps: number
   drawCallBudget: number
+  chunks: number
+  chunkBuildMs: number
 }
 
 export class Profiler {
@@ -38,7 +40,9 @@ export class Profiler {
       worker: get('m-worker'),
       draws: get('m-draws'),
       tris: get('m-tris'),
-      steps: get('m-steps')
+      steps: get('m-steps'),
+      chunks: get('m-chunks'),
+      chunkms: get('m-chunkms')
     }
     this.bar = get('m-bar')
   }
@@ -64,6 +68,8 @@ export class Profiler {
     this.set('draws', `${sample.drawCalls} / ${sample.drawCallBudget}`, sample.drawCalls <= sample.drawCallBudget ? 'ok' : 'bad')
     this.set('tris', formatCount(sample.triangles))
     this.set('steps', String(sample.steps))
+    this.set('chunks', String(sample.chunks))
+    this.set('chunkms', `${sample.chunkBuildMs.toFixed(2)} ms`, sample.chunkBuildMs <= 8 ? 'ok' : sample.chunkBuildMs <= 16 ? 'warn' : 'bad')
 
     if (this.bar) {
       const ratio = Math.min(1, sample.frameMs / 16.67)

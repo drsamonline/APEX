@@ -4,6 +4,26 @@ A running record of what was built, what was measured, and what was learned. New
 
 ---
 
+## 2026-12-02 — Batch 2, terrain
+
+**Built.**
+
+- `crates/apex-terrain` is now real: seeded fBm with a continent mask, ridged mountains, river valleys, and a biome classifier. Exported through the same WASM binary as the simulation core, so the page loads one module.
+- TypeScript mirror of the generator, kept honest by the same pattern as the core.
+- Quadtree chunk streamer: chunks double in size with distance, are built nearest-first against a 2.5 ms per-frame budget, and recycle their geometry buffers through a pool.
+- Analytic normals from a padded height sample, so chunk boundaries do not crease.
+- Floating-origin rebase: at 4 km the world translates under the player, in the renderer and in every Rapier body.
+- The physics worker carries a Rapier heightfield that follows the player and is rebuilt when they leave the middle of the region.
+- The main-thread query world carries a coarser heightfield for camera pull-in.
+- Props are seated on the terrain from the same height function the renderer draws.
+- Spawn point chosen by searching outwards for flat, habitable ground.
+
+**Measured.** Draw calls 16–24 with terrain · terrain/physics agreement 0.03–0.34 m · 26 chunks resident after streaming · chunk build 1.3–8 ms of real work.
+
+**Not done.** InstancedMesh2 scatter. It is the one item of Batch 2 still open, and it needs the asset pipeline from Batch 7 to be worth anything beyond boxes on a hill.
+
+---
+
 ## 2026-12-02 — Batch 1 complete
 
 **Built.** The rendering spine and the hybrid runtime.

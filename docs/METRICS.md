@@ -75,6 +75,30 @@ returns:
 
 The HUD shows the same numbers live. **It is the arbiter**: a feature that does not fit the budget is not shipped.
 
+## Batch 2 gates
+
+| Gate | Target | Measured | Status |
+| :--- | :--- | :--- | :--- |
+| Chunk load | no frame above 20 ms | 2–8 ms typical, 42 ms worst | **unverified** |
+| 60 FPS across biomes | 60 | 1.2 FPS on SwiftShader | **unverified** |
+| Draw calls with terrain | < 100 | 16–24 | **pass** |
+| Terrain/physics agreement | < 1 m | 0.03–0.34 m | **pass** |
+| Chunk streaming | continuous | 26 resident, 44 built, 22 retired in one run | **pass** |
+
+### Why the chunk gate is unverified, not failed
+
+The same geometry build measures **1.3 ms** on one run and **42 ms** on another, on the same machine, with the same code. `min` across runs is consistently 1.3–2.7 ms and the generator plus assembly is 3–8 ms; the outliers track CPU contention in this sandbox, not chunk complexity. Chromium is running a software rasteriser across every core, and the benchmark is being descheduled.
+
+What is defensible: a chunk costs **single-digit milliseconds** of real work, the streamer builds at most one per frame against a 2.5 ms budget, and it never builds ahead of the budget. What is not defensible, and is therefore not claimed: that no frame exceeds 20 ms on hardware.
+
+### What changed after measuring
+
+Three defects were found by looking at the render, not by reading the code:
+
+- **Every chunk boundary had a dark band.** Normals came from `computeVertexNormals()`, which only sees the faces a vertex owns, so every border vertex leaned towards its missing neighbour. Replaced with central differences over a padded height sample — seamless and cheaper.
+- **The apron overflowed its buffer.** The skirt was allocated `4 × res` vertices but writes `4 × (res + 1)`; typed arrays drop out-of-range writes silently, so every chunk corner held garbage.
+- **The world was all snow.** The height field's median was 82 m and 19.5% of the world sat above the snow line. Retuned to a median of 12 m with 1.2% snow, and the spawn point is now chosen by searching outwards for flat, habitable ground instead of sampling the origin — which landed on a 154 m peak.
+
 ## The full ledger
 
 | Phase | Metric | Status |

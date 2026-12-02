@@ -1,7 +1,6 @@
 import * as THREE from 'three'
 import { generateLayout, SPAWN, type Obstacle } from '../world/layout'
 import { CAPSULE_HALF_HEIGHT, CAPSULE_RADIUS } from '../physics/constants'
-import { createGroundMaterial } from './materials'
 
 /**
  * The Batch 1 scene: sky dome, procedural ground, the deterministic obstacle
@@ -13,26 +12,22 @@ export interface SceneBundle {
   scene: THREE.Scene
   player: THREE.Group
   obstacles: THREE.InstancedMesh
-  groundMaterialIsNode: boolean
-  groundMaterialError?: string
   drawCallBudget: number
 }
 
-export async function buildScene(nodeBased: boolean, drawCallBudget: number): Promise<SceneBundle> {
+export async function buildScene(
+  _nodeBased: boolean,
+  drawCallBudget: number,
+  groundY: (x: number, z: number) => number
+): Promise<SceneBundle> {
   const scene = new THREE.Scene()
-  scene.background = new THREE.Color(0x070d13)
-  scene.fog = new THREE.Fog(0x0a141c, 70, 320)
-
-  const ground = await createGroundMaterial(nodeBased)
-  const groundMesh = new THREE.Mesh(new THREE.PlaneGeometry(1000, 1000, 1, 1), ground.material)
-  groundMesh.rotation.x = -Math.PI / 2
-  groundMesh.name = 'ground'
-  scene.add(groundMesh)
+  scene.background = new THREE.Color(0x1b3244)
+  scene.fog = new THREE.Fog(0x1b3244, 140, 560)
 
   scene.add(buildSkyDome())
   addLights(scene)
 
-  const obstacles = buildObstacles()
+  const obstacles = buildObstacles(groundY)
   scene.add(obstacles)
 
   const player = buildPlayer()
@@ -42,14 +37,7 @@ export async function buildScene(nodeBased: boolean, drawCallBudget: number): Pr
   const blob = buildContactShadow()
   player.add(blob)
 
-  return {
-    scene,
-    player,
-    obstacles,
-    groundMaterialIsNode: ground.nodeBased,
-    groundMaterialError: ground.error,
-    drawCallBudget
-  }
+  return { scene, player, obstacles, drawCallBudget }
 }
 
 function buildSkyDome(): THREE.Mesh {
@@ -95,8 +83,8 @@ function addLights(scene: THREE.Scene): void {
   scene.add(rim)
 }
 
-function buildObstacles(): THREE.InstancedMesh {
-  const layout: Obstacle[] = generateLayout()
+function buildObstacles(groundY: (x: number, z: number) => number): THREE.InstancedMesh {
+  const layout: Obstacle[] = generateLayout(0xa9e7, groundY)
   const geometry = new THREE.BoxGeometry(2, 2, 2)
   // White base: the per-instance colour below *multiplies* this, so a tinted
   // base would darken every instance twice.
