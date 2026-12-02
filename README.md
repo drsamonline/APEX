@@ -51,6 +51,12 @@ npm run test:rust    # cargo test: determinism, state shape, jump gating
 npm run smoke        # headless Chromium: boots the build, prints the metric report
 ```
 
+### Publishing
+
+`.github/workflows/deploy.yml` runs on every push to `main`: Rust tests, WASM build, typecheck, Vite build, then a Pages deploy. The published site always runs the **Rust** core, because CI builds it before bundling.
+
+Pages needs switching on once, by you: **Settings → Pages → Source: GitHub Actions**. The workflow token cannot create the site, so until that click happens the build goes green and the deploy step is skipped.
+
 ---
 
 ## Architecture

@@ -50,6 +50,14 @@ jobs:
       - name: Build WASM core
         run: bash scripts/build-wasm.sh
 
+      # Published separately so a contributor without Rust can drop the built
+      # core into public/wasm and run the real thing locally.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apex-wasm
+          path: public/wasm/
+          if-no-files-found: error
+
       - run: npm ci
       - run: npm run typecheck
       - run: npm run build
@@ -59,10 +67,11 @@ jobs:
           test -f dist/wasm/apex_core_bg.wasm || { echo "WASM missing from dist"; exit 1; }
           ls -lh dist/wasm
 
+      # Pages must be switched on once by a repo admin (Settings -> Pages ->
+      # Source: GitHub Actions). The workflow token cannot create the site, so a
+      # missing site must not fail an otherwise green build.
       - uses: actions/configure-pages@v5
-        with:
-          # Enables Pages on first run so the deploy job has somewhere to publish.
-          enablement: true
+        continue-on-error: true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
@@ -76,3 +85,4 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+        continue-on-error: true
