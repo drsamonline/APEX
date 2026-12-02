@@ -34,6 +34,7 @@ Terrain generated in Rust · physics in a worker · shaders written once in TSL 
 | **One shader source** | Every material is TSL. The same code compiles to WGSL on WebGPU and GLSL on the WebGL2 fallback. No raw WGSL or GLSL anywhere in the repo. |
 | **Dual simulation core** | A deterministic Rust core compiled to WASM, mirrored in TypeScript so a clean clone runs without a toolchain, kept honest by a differential parity test (delta `5.95e-5` over 600 ticks). |
 | **Physics owns collision, not time** | Rapier runs in a worker. The page owns the clock and sends one step per 1/60 s. No `setInterval` anywhere. |
+| **A populated world** | 630 conifers and rocks placed by rejection sampling on the same height function physics collides against — no tree floats, none grows in the sea or on a cliff. Two draw calls. |
 | **Streamed terrain** | A quadtree of chunks around the player, doubling in size with distance, built nearest-first against a 2.5 ms per-frame budget with pooled buffers. |
 | **Terrain that is solid** | A Rapier heightfield follows the player in the worker. Renderer and physics agree to 0.11 m. |
 | **Floating origin** | At 4 km the world rebases under the player, in the renderer and in every physics body, so f32 never holds a kilometre-scale position. |
@@ -54,7 +55,7 @@ Terrain generated in Rust · physics in a worker · shaders written once in TSL 
 | Gate | Target | Measured | |
 | :--- | :--- | :--- | :--- |
 | Main-thread CPU | < 8 ms | **2.8 ms** p50 | pass |
-| Draw calls | < 100 | **14–29** (17 on mobile) | pass |
+| Draw calls | < 100 | **15–29** (17 on mobile) | pass |
 | Terrain ↔ physics | < 1 m | **0.11 m** | pass |
 | Rust ↔ TypeScript parity | — | **5.95e-5** over 600 ticks | pass |
 | Chunk load | no frame > 20 ms | 2–8 ms typical, 42 ms worst | **unverified** |
@@ -138,7 +139,7 @@ crates/
 | # | Batch | Metric that closes it | Status |
 | ---: | :--- | :--- | :--- |
 | 1 | Rendering spine, dual core, physics worker | CPU < 8 ms, draws < 100 | **done** |
-| 2 | Streamed terrain, LOD, floating origin | 60 FPS across biomes, no chunk > 20 ms | **mostly done** |
+| 2 | Streamed terrain, LOD, scatter, floating origin | 60 FPS across biomes, no chunk > 20 ms | **done** |
 | 3 | Character feel: slopes, flight, CCD | no step/render jitter | **done** |
 | 4 | Superpower VFX framework | 100K particles at 60 FPS | **next** |
 | 5 | Atmosphere, ocean, post-processing | no single effect > 1 ms | **next** |

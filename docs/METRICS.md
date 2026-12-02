@@ -224,6 +224,16 @@ Two numbers come out of the harness, and only one of them is about correctness.
 
 **Residual** is how much the replay changed the predicted position. The client rewinds to the authoritative state and re-applies every input the shard has not seen. If the core is deterministic and the inputs match, that replay must land exactly where the prediction already was. It lands within 2.5 × 10⁻⁷ m — float noise. Anything larger would mean the simulation is not reproducible, which is the one failure a deterministic design cannot survive.
 
+## Batch 2 remainder — scatter, closed
+
+| Gate | Target | Measured | Status |
+| :--- | :--- | :--- | :--- |
+| Props in few draw calls | — | 630 instances in **2** draw calls | **pass** |
+| Placement on solid ground | never floating, never in the sea | rejection-sampled from the same height function physics uses | **pass** |
+| Scatter cost | — | 59 ms to build 630 placements, rebuilt every 120 m | **acceptable** |
+| Triangles | — | 28.3 K total scene | **pass** |
+| Per-instance culling | from `InstancedMesh2` | **not available** — see DECISIONS D13 | **not met** |
+
 ## The full ledger
 
 | Phase | Metric | Status |

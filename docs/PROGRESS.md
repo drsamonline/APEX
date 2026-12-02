@@ -4,6 +4,16 @@ A running record of what was built, what was measured, and what was learned. New
 
 ---
 
+## 2026-12-02 — Batch 2 remainder: scatter
+
+**Built.** 630 conifers and rocks placed by rejection sampling on the same height function the renderer draws and the physics worker collides against: no tree floats, none grows in the sea, none grows on a cliff. Two draw calls. Rebuilt when the player travels 120 m.
+
+**Learned.** `@three.ez/instanced-mesh` — the dependency the Blueprint named for exactly this job — throws on every instance under the node renderer, because it patches WebGL shader source that node materials do not have. It took the whole scene down. Replaced with stock `InstancedMesh`; the loss is per-instance culling, recorded as DECISIONS D13.
+
+**Measured.** 405 trees + 225 rocks · 2 draw calls · 28.3 K triangles · 59 ms to build the set · no page errors.
+
+---
+
 ## 2026-12-02 — Batch 8, netcode
 
 **Built.**
@@ -17,6 +27,16 @@ A running record of what was built, what was measured, and what was learned. New
 **Measured.** Lead 0.72 m at 60 ms · residual 2.5 × 10⁻⁷ m mean, 4.8 × 10⁻⁷ m max over 10 snapshots and 65 inputs.
 
 **Not built.** A hosted shard and delta world sync. The transport is an interface with one implementation; a WebSocket is one more class.
+
+---
+
+## 2026-12-02 — Batch 2 remainder: scatter
+
+**Built.** 630 conifers and rocks placed by rejection sampling on the same height function the renderer draws and the physics worker collides against: no tree floats, none grows in the sea, none grows on a cliff. Two draw calls. Rebuilt when the player travels 120 m.
+
+**Learned.** `@three.ez/instanced-mesh` — the dependency the Blueprint named for exactly this job — throws on every instance under the node renderer, because it patches WebGL shader source that node materials do not have. It took the whole scene down. Replaced with stock `InstancedMesh`; the loss is per-instance culling, recorded as DECISIONS D13.
+
+**Measured.** 405 trees + 225 rocks · 2 draw calls · 28.3 K triangles · 59 ms to build the set · no page errors.
 
 ---
 

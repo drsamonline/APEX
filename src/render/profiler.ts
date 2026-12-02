@@ -37,6 +37,7 @@ export interface ProfilerSample {
   alerted: number
   tension: number
   net: string
+  scatter: string
 }
 
 export class Profiler {
@@ -72,7 +73,8 @@ export class Profiler {
       fx: get('m-fx'),
       objective: get('m-objective'),
       npcs: get('m-npcs'),
-      net: get('m-net')
+      net: get('m-net'),
+      scatter: get('m-scatter')
     }
     this.bar = get('m-bar')
   }
@@ -112,6 +114,7 @@ export class Profiler {
     this.set('objective', sample.objective)
     this.set('npcs', `${sample.alerted} / ${sample.npcs}`, sample.alerted > 0 ? 'warn' : 'ok')
     this.set('net', sample.net, sample.net === 'off' ? '' : 'ok')
+    this.set('scatter', sample.scatter)
     this.set(
       'fx',
       `${sample.fxWorst.name} ${sample.fxWorst.ms.toFixed(2)} ms`,

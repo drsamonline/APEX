@@ -99,3 +99,15 @@ Where the Blueprint left a choice open, or where following it literally would ha
 **Decision.** Measured it — a 4×4 heightfield with `height = i*10 + j`, then raycast at known points to see which axis each index followed. The answer is recorded here and in both call sites.
 
 **Consequence.** Terrain and physics now agree to 0.03–0.34 m, the latter being the character controller's offset.
+
+## D13 — InstancedMesh2 is incompatible with the node renderer
+
+**Context.** Batch 2 called for `@three.ez/instanced-mesh` so vegetation would get per-instance frustum culling, LOD and BVH raycasting — features stock `InstancedMesh` lacks. The package was installed and wired.
+
+**What happened.** Every instance threw `Cannot read properties of undefined (reading 'get')` inside the library's `patchMaterial`, called from `onBeforeRender`. The library patches WebGL materials by rewriting their shader source. This project renders through the WebGPU node renderer (forced onto WebGL2), where materials are node graphs with no shader source to patch. The throw took the whole frame with it — draw calls collapsed from 17 to 4 and the scene vanished.
+
+**Decision.** Plain `THREE.InstancedMesh`, two draw calls for 630 props. The dependency was removed.
+
+**What is lost.** Per-instance culling. 1 300 instances are submitted whether or not they are on screen. At 40 triangles a tree that is 28 000 triangles — affordable on a GPU, and measurable in the HUD.
+
+**Trigger to revisit.** If the node renderer gains an equivalent, or if the project ever runs on the classic `WebGLRenderer`, `InstancedMesh2` is a two-line swap back.

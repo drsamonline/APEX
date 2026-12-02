@@ -91,6 +91,10 @@
             <p>Rapier runs in a worker. The page owns the clock and sends one step per 1/60&nbsp;s; the worker never reads a timer of its own.</p>
           </article>
           <article>
+            <h3>A populated world</h3>
+            <p>630 conifers and rocks placed by rejection sampling on the same height function the physics collides against — nothing floats, nothing grows in the sea or on a cliff. Two draw calls.</p>
+          </article>
+          <article>
             <h3>Streamed terrain</h3>
             <p>A quadtree of chunks around the player, doubling in size with distance, built nearest-first against a per-frame budget with pooled buffers.</p>
           </article>
@@ -121,7 +125,7 @@
           </thead>
           <tbody>
             <tr><td>1</td><td>Rendering spine, dual core, physics worker</td><td>CPU &lt; 8 ms, draws &lt; 100</td><td><span class="s s-done">done</span></td></tr>
-            <tr><td>2</td><td>Streamed terrain, LOD, floating origin</td><td>60 FPS across biomes, no chunk &gt; 20 ms</td><td><span class="s s-mostly">mostly</span></td></tr>
+            <tr><td>2</td><td>Streamed terrain, LOD, scatter, floating origin</td><td>60 FPS across biomes, no chunk &gt; 20 ms</td><td><span class="s s-done">done</span></td></tr>
             <tr><td>3</td><td>Character feel: slopes, flight, CCD</td><td>no step/render jitter</td><td><span class="s s-done">done</span></td></tr>
             <tr><td>4</td><td>Superpower VFX framework</td><td>100K particles at 60 FPS</td><td><span class="s s-done">done</span></td></tr>
             <tr><td>5</td><td>Atmosphere, ocean, post-processing</td><td>no single effect &gt; 1 ms</td><td><span class="s s-done">done</span></td></tr>

@@ -15,7 +15,7 @@ Every link in the Blueprint was checked against the GitHub API on 2026-12-02. St
 
 | Repo | Licence | Stars | Batch | Role |
 | :--- | :--- | ---: | :--- | :--- |
-| [`agargaro/instanced-mesh`](https://github.com/agargaro/instanced-mesh) | MIT | 489 | 2 | `InstancedMesh2`: per-instance frustum culling, LOD, BVH raycasting, sorting |
+| [`agargaro/instanced-mesh`](https://github.com/agargaro/instanced-mesh) | MIT | 489 | 2 | **Rejected in practice** — installed, wired, and it throws under the node renderer. See DECISIONS D13 |
 | [`AskAlice/threejs-worldgen`](https://github.com/AskAlice/threejs-worldgen) | Apache-2.0 | 5 | 2 | Seeded climate, blended biomes, quadtree streaming, floating origin |
 | [`CK42BB/procedural-landscapes-threejs`](https://github.com/CK42BB/procedural-landscapes-threejs) | MIT | 14 | 2 | WebGPU compute terrain with a WebGL2 fallback path |
 | [`SkyeShark/SeedThree`](https://github.com/SkyeShark/SeedThree) | MIT | 122 | 2 | Infinite tree and plant species generation |

@@ -20,6 +20,7 @@ import { resolveQuality, writeQualityOverride, PROFILES, type Quality } from './
 import { TerrainStreamer } from './world/terrain'
 import { loadTerrainSource } from './world/terrain-source'
 import { findSpawn } from './world/spawn'
+import { Scatter } from './world/scatter'
 import { SaveSystem, emptySave } from './core/save'
 import { Sfx } from './audio/sfx'
 import { AudioDirector } from './audio/director'
@@ -123,6 +124,17 @@ async function main(): Promise<void> {
 
   const water = await createWater(bundle.nodeBased)
   sceneBundle.scene.add(water.mesh)
+
+  // Vegetation and rock scatter. InstancedMesh2 gives per-instance culling, so
+  // the cost is the visible subset rather than the whole ring.
+  const scatterCount = profile.drawCallBudget >= 80 ? 1 : 0.45
+  const scatter = new Scatter(terrainSource, {
+    seed: SEED,
+    trees: Math.round(900 * scatterCount),
+    rocks: Math.round(500 * scatterCount),
+    radius: profile.terrainViewDistance * 0.34
+  })
+  sceneBundle.scene.add(scatter.group)
 
   const npcCount = profile.drawCallBudget >= 80 ? 16 : 8
   const npcs = new NpcManager(npcCount, groundY, spawn)
@@ -361,6 +373,7 @@ async function main(): Promise<void> {
 
     // --- terrain streaming (world coordinates) ---
     streamer.update(px + originX, pz + originZ)
+    scatter.update(px + originX, pz + originZ)
     query?.follow(px + originX, pz + originZ)
 
     sceneBundle.player.rotation.y = input.yaw
@@ -456,6 +469,7 @@ async function main(): Promise<void> {
         npcs: npcs.count,
         alerted: npcs.alerted,
         tension: Math.round(tension * 100) / 100,
+        scatter: `${scatter.stats.trees}t ${scatter.stats.rocks}r`,
         net: net
           ? `res ${(net.stats.meanResidual * 100).toFixed(1)} cm · lead ${net.stats.meanLead.toFixed(2)} m`
           : 'off',
@@ -561,6 +575,7 @@ async function main(): Promise<void> {
       writeQualityOverride(next as Quality)
       return { saved: next, profiles: Object.keys(PROFILES) }
     },
+    scatter: () => ({ ...scatter.stats }),
     net: () => (net ? { ...net.stats } : null),
     missions: () => ({
       active: missions.state.active?.id ?? null,

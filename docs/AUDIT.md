@@ -21,7 +21,7 @@ A full pass over the repository after all eight batches: code, documents, links 
 | :--- | :--- | :--- |
 | `src/atmosphere/sky.ts` — a Batch 5 stub superseded by `daynight.ts` and `weather.ts`, still in the tree | dead code | removed |
 | `src/ai/npc.ts` — a Batch 7 stub superseded by `brain.ts` and `npcs.ts` | dead code | removed |
-| `src/world/scatter.ts` — still a stub, silently indistinguishable from live code | misleading | kept, relabelled `STUB, NOT WIRED` |
+| `src/world/scatter.ts` — was a stub, silently indistinguishable from live code | misleading | **since implemented**; 630 props in 2 draw calls |
 | Draw-call figures differed across README and METRICS (7, 10–24, 16–24, 25–29) because each was true at a different batch | documentation | unified to the current measured range, per-batch figures stay in METRICS |
 | Missions used absolute world coordinates, but the spawn is chosen by a terrain search — `first-contact` pointed 432 m away and could never complete | gameplay bug | trigger coordinates are now offsets from the spawn |
 
@@ -44,7 +44,7 @@ A full pass over the repository after all eight batches: code, documents, links 
 | :--- | :--- |
 | `window.__APEX` is a global debug surface | it is the metric harness; documented in the README |
 | 818 KB play bundle (216 KB gzip) | three plus the game. Rapier is 4.1 MB of inline WASM and lives in its own chunk, loaded only by the worker and by the query world after first paint |
-| `src/world/scatter.ts` is not wired | no vegetation models to scatter until the asset pass |
+| Scatter has no per-instance culling | `InstancedMesh2` is incompatible with the node renderer — DECISIONS D13 |
 | Frame-rate gates unverified | no GPU in this environment |
 
 ## Open items this audit did not close
