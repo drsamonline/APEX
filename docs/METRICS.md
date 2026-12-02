@@ -282,6 +282,16 @@ Absolute numbers for this path need a quiet machine, and the docs say so rather 
 | Objective is findable | distance on the HUD | 38 m at boot, 16 m completion radius | **pass** |
 | XP | accumulates | 120 after the first mission | **pass** |
 
+## Shadows
+
+| Preset | Map | Radius | Draw calls (low preset run) | Status |
+| :--- | ---: | ---: | :--- | :--- |
+| low | 512 | 40 m | **31** against a 50 budget | **pass** |
+| medium | 1024 | 60 m | 38 against 80 | **pass** |
+| high | 2048 | 80 m | not measurable here | — |
+
+The cost is one extra render pass over the casters, and it buys the depth cue the whole scene was missing. A 512 map over a 40 m frustum around the player is legible; the same map over 200 m would be mush, which is why the frustum follows the player rather than covering the world.
+
 ## The full ledger
 
 | Phase | Metric | Status |

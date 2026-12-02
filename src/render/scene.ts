@@ -15,20 +15,23 @@ export interface SceneBundle {
   character: Character
   obstacles: THREE.InstancedMesh
   drawCallBudget: number
+  /** The one shadow-casting light, so the shadow camera can follow the player. */
+  sun: THREE.DirectionalLight
 }
 
 export async function buildScene(
   _nodeBased: boolean,
   drawCallBudget: number,
   groundY: (x: number, z: number) => number,
-  spawn: { x: number; z: number }
+  spawn: { x: number; z: number },
+  shadowRadius = 0
 ): Promise<SceneBundle> {
   const scene = new THREE.Scene()
   scene.background = new THREE.Color(0x1b3244)
   scene.fog = new THREE.Fog(0x1b3244, 140, 560)
 
   scene.add(buildSkyDome())
-  addLights(scene)
+  const sun = addLights(scene, shadowRadius)
 
   const obstacles = buildObstacles(groundY, spawn)
   scene.add(obstacles)
@@ -41,7 +44,7 @@ export async function buildScene(
   const blob = buildContactShadow()
   player.add(blob)
 
-  return { scene, player, character, obstacles, drawCallBudget }
+  return { scene, player, character, obstacles, drawCallBudget, sun }
 }
 
 function buildSkyDome(): THREE.Mesh {
@@ -76,7 +79,7 @@ function buildSkyDome(): THREE.Mesh {
   return dome
 }
 
-function addLights(scene: THREE.Scene): void {
+function addLights(scene: THREE.Scene, shadowRadius: number): THREE.DirectionalLight {
   const hemi = new THREE.HemisphereLight(0x9dc4e0, 0x0a1014, 0.8)
   scene.add(hemi)
 
@@ -84,9 +87,26 @@ function addLights(scene: THREE.Scene): void {
   key.position.set(70, 110, 45)
   scene.add(key)
 
+  if (shadowRadius > 0) {
+    // One shadow, cast by the sun, with a frustum tight around the player. A
+    // wide frustum at this map size is mush; a narrow one is legible.
+    key.castShadow = true
+    key.shadow.mapSize.set(1024, 1024)
+    key.shadow.camera.left = -shadowRadius
+    key.shadow.camera.right = shadowRadius
+    key.shadow.camera.top = shadowRadius
+    key.shadow.camera.bottom = -shadowRadius
+    key.shadow.camera.near = 1
+    key.shadow.camera.far = 420
+    key.shadow.bias = -0.0008
+    key.shadow.normalBias = 0.6
+  }
+
   const rim = new THREE.DirectionalLight(0x2fd0c0, 0.45)
   rim.position.set(-60, 30, -80)
   scene.add(rim)
+
+  return key
 }
 
 function buildObstacles(
@@ -128,6 +148,8 @@ function buildObstacles(
   mesh.instanceMatrix.needsUpdate = true
   if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
   mesh.frustumCulled = true
+  mesh.castShadow = true
+  mesh.receiveShadow = true
   return mesh
 }
 

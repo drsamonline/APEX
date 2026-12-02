@@ -31,6 +31,7 @@ export interface ApexRenderer {
   info: { render: Record<string, number> }
   toneMapping: THREE.ToneMapping
   toneMappingExposure: number
+  shadowMap: { enabled: boolean; type: THREE.ShadowMapType }
 }
 
 export interface RendererBundle {
@@ -63,6 +64,8 @@ export const QUALITY = {
 export interface RendererOptions {
   antialias?: boolean
   pixelRatioCap?: number
+  /** 0 disables shadows. */
+  shadowMapSize?: number
 }
 
 export async function createRenderer(
@@ -71,6 +74,7 @@ export async function createRenderer(
 ): Promise<RendererBundle> {
   const antialias = options.antialias ?? true
   const pixelRatioCap = options.pixelRatioCap ?? 2
+  const shadowMapSize = options.shadowMapSize ?? 0
   const t0 = performance.now()
   const dpr = Math.min(window.devicePixelRatio || 1, 2)
 
@@ -87,7 +91,7 @@ export async function createRenderer(
         powerPreference: 'high-performance'
       })
       await renderer.init()
-      configure(renderer)
+      configure(renderer, shadowMapSize)
       renderer.setPixelRatio(Math.min(dpr, pixelRatioCap))
       return {
         renderer: renderer as unknown as ApexRenderer,
@@ -110,7 +114,7 @@ export async function createRenderer(
       forceWebGL: true
     })
     await renderer.init()
-    configure(renderer)
+    configure(renderer, shadowMapSize)
     renderer.setPixelRatio(Math.min(dpr, pixelRatioCap))
     return {
       renderer: renderer as unknown as ApexRenderer,
@@ -129,7 +133,7 @@ export async function createRenderer(
     alpha: false,
     powerPreference: 'high-performance'
   })
-  configure(renderer)
+  configure(renderer, shadowMapSize)
   renderer.setPixelRatio(Math.min(dpr, pixelRatioCap))
   return {
     renderer: renderer as unknown as ApexRenderer,
@@ -140,9 +144,20 @@ export async function createRenderer(
   }
 }
 
-function configure(renderer: { toneMapping: THREE.ToneMapping; toneMappingExposure: number }): void {
+function configure(
+  renderer: {
+    toneMapping: THREE.ToneMapping
+    toneMappingExposure: number
+    shadowMap?: { enabled: boolean; type: THREE.ShadowMapType }
+  },
+  shadowMapSize = 0
+): void {
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 0.92
+  if (renderer.shadowMap) {
+    renderer.shadowMap.enabled = shadowMapSize > 0
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap
+  }
 }
 
 /** Minimal structural types: WebGPU is present in Chrome but not in every TS lib. */

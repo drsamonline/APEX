@@ -63,6 +63,8 @@ export class NpcManager {
     this.mesh.name = 'npcs'
     this.mesh.frustumCulled = true
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+    this.mesh.castShadow = true
+    this.mesh.receiveShadow = true
 
     const colour = new THREE.Color()
     for (let i = 0; i < count; i++) {

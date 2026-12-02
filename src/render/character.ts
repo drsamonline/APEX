@@ -98,6 +98,8 @@ export function createCharacter(palette: CharacterPalette = PORTRAIT_PALETTE): C
   ]
   const body = new THREE.Mesh(mergeAll(bodyParts), bodyMaterial)
   body.name = 'character-body'
+  body.castShadow = true
+  body.receiveShadow = true
   inner.add(body)
 
   // --- limbs, each pivoted at its joint so a rotation swings it ----------
@@ -125,6 +127,7 @@ export function createCharacter(palette: CharacterPalette = PORTRAIT_PALETTE): C
 
   for (const m of [armL, armR, legL, legR]) {
     m.name = 'character-limb'
+    m.castShadow = true
     inner.add(m)
   }
 

@@ -4,6 +4,21 @@ A running record of what was built, what was measured, and what was learned. New
 
 ---
 
+## 2026-12-02 — Readability
+
+**Built.**
+
+- One shadow map, cast by the sun, with a frustum tight around the player and the camera following them. This was the single biggest thing missing: without it every surface sat in one lighting band and the world read as grey.
+- Shadow budget by preset — 512 on low, 1024 on medium, 2048 on high — because a 512 map over 40 m is cheap and a 2048 map over 80 m is not.
+- Per-instance tint on the scatter, so 400 trees are not one flat green.
+- `?quality=low|medium|high` overrides everything, for reviewing a specific path without clearing storage.
+
+**Found by looking.** Trees floated in the sky beyond the streamed terrain: the scatter radius was wider than the chunks that had loaded. It is now capped inside the first ring.
+
+**Measured.** Shadows on the low preset: 31 draw calls against a 50 budget, 59 K triangles, no page errors.
+
+---
+
 ## 2026-12-02 — Objective flow
 
 **Built.**
@@ -117,6 +132,21 @@ The convention is now written down in DECISIONS D15: the figure faces -Z, the ca
 **Measured.** Lead 0.72 m at 60 ms · residual 2.5 × 10⁻⁷ m mean, 4.8 × 10⁻⁷ m max over 10 snapshots and 65 inputs.
 
 **Not built.** A hosted shard and delta world sync. The transport is an interface with one implementation; a WebSocket is one more class.
+
+---
+
+## 2026-12-02 — Readability
+
+**Built.**
+
+- One shadow map, cast by the sun, with a frustum tight around the player and the camera following them. This was the single biggest thing missing: without it every surface sat in one lighting band and the world read as grey.
+- Shadow budget by preset — 512 on low, 1024 on medium, 2048 on high — because a 512 map over 40 m is cheap and a 2048 map over 80 m is not.
+- Per-instance tint on the scatter, so 400 trees are not one flat green.
+- `?quality=low|medium|high` overrides everything, for reviewing a specific path without clearing storage.
+
+**Found by looking.** Trees floated in the sky beyond the streamed terrain: the scatter radius was wider than the chunks that had loaded. It is now capped inside the first ring.
+
+**Measured.** Shadows on the low preset: 31 draw calls against a 50 budget, 59 K triangles, no page errors.
 
 ---
 

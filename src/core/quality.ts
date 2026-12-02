@@ -28,6 +28,10 @@ export interface QualityProfile {
   weatherScale: number
   drawCallBudget: number
   antialias: boolean
+  /** Shadow map resolution; 0 disables shadows entirely. */
+  shadowMapSize: number
+  /** Half-extent of the shadow camera around the player, metres. */
+  shadowRadius: number
 }
 
 export const PROFILES: Record<Quality, QualityProfile> = {
@@ -41,7 +45,9 @@ export const PROFILES: Record<Quality, QualityProfile> = {
     bloom: false,
     weatherScale: 0.35,
     drawCallBudget: 50,
-    antialias: false
+    antialias: false,
+    shadowMapSize: 512,
+    shadowRadius: 40
   },
   medium: {
     pixelRatioCap: 1.5,
@@ -53,7 +59,9 @@ export const PROFILES: Record<Quality, QualityProfile> = {
     bloom: true,
     weatherScale: 0.7,
     drawCallBudget: 80,
-    antialias: true
+    antialias: true,
+    shadowMapSize: 1024,
+    shadowRadius: 60
   },
   high: {
     pixelRatioCap: 2,
@@ -65,7 +73,9 @@ export const PROFILES: Record<Quality, QualityProfile> = {
     bloom: true,
     weatherScale: 1,
     drawCallBudget: 100,
-    antialias: true
+    antialias: true,
+    shadowMapSize: 2048,
+    shadowRadius: 80
   }
 }
 
@@ -103,7 +113,19 @@ export function writeQualityOverride(quality: Quality): void {
   }
 }
 
-export function resolveQuality(): { quality: Quality; profile: QualityProfile; source: 'saved' | 'detected' } {
+export function resolveQuality(): {
+  quality: Quality
+  profile: QualityProfile
+  source: 'url' | 'saved' | 'detected'
+} {
+  // `?quality=high` beats everything: it is how a reviewer or a test asks for a
+  // specific path without clearing storage.
+  if (typeof location !== 'undefined') {
+    const requested = new URLSearchParams(location.search).get('quality')
+    if (requested === 'low' || requested === 'medium' || requested === 'high') {
+      return { quality: requested, profile: PROFILES[requested], source: 'url' }
+    }
+  }
   const saved = readQualityOverride()
   if (saved) return { quality: saved, profile: PROFILES[saved], source: 'saved' }
   const detected = detectQuality()

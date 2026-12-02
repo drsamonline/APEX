@@ -88,7 +88,8 @@ async function main(): Promise<void> {
   progress(0.08, `probing renderer (${quality})…`)
   const bundle = await createRenderer(canvas, {
     antialias: profile.antialias,
-    pixelRatioCap: profile.pixelRatioCap
+    pixelRatioCap: profile.pixelRatioCap,
+    shadowMapSize: profile.shadowMapSize
   })
   const budget = profile.drawCallBudget
 
@@ -107,7 +108,7 @@ async function main(): Promise<void> {
   // One spawn decision, made once: the scene, the props and the physics worker
   // all take their positions from it.
   const spawn = findSpawn(terrainSource, SEED)
-  const sceneBundle = await buildScene(bundle.nodeBased, budget, groundY, spawn)
+  const sceneBundle = await buildScene(bundle.nodeBased, budget, groundY, spawn, profile.shadowRadius)
   sceneBundle.scene.add(streamer.group)
 
   // --- atmosphere ---------------------------------------------------------
@@ -138,7 +139,9 @@ async function main(): Promise<void> {
     seed: SEED,
     trees: Math.round(900 * scatterCount),
     rocks: Math.round(500 * scatterCount),
-    radius: profile.terrainViewDistance * 0.34
+    // Inside the first ring of chunks: scatter beyond the streamed terrain
+    // floats in the air until the chunks arrive.
+    radius: Math.min(170, profile.terrainViewDistance * 0.28)
   })
   sceneBundle.scene.add(scatter.group)
 
@@ -467,6 +470,18 @@ async function main(): Promise<void> {
     )
 
     rig.update(px, sceneBundle.player.position.y, pz, input.yaw, input.pitch, dt, query)
+
+    // The shadow camera follows the player, so the map stays tight.
+    if (profile.shadowMapSize > 0) {
+      const sunDir = dayNight ? dayNight.direction() : new THREE.Vector3(0.5, 0.8, 0.3)
+      sceneBundle.sun.position.set(
+        px + sunDir.x * 120,
+        sceneBundle.player.position.y + sunDir.y * 120,
+        pz + sunDir.z * 120
+      )
+      sceneBundle.sun.target.position.set(px, sceneBundle.player.position.y, pz)
+      sceneBundle.sun.target.updateMatrixWorld()
+    }
 
     effects.measure('render', () => {
       if (post) post.render()

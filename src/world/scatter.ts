@@ -135,7 +135,8 @@ export class Scatter {
     geometry: THREE.BufferGeometry,
     colour: number
   ): THREE.InstancedMesh {
-    const material = new THREE.MeshStandardMaterial({ color: colour, roughness: 0.9, metalness: 0.02 })
+    // White base so the per-instance tint is the colour, not a multiplier on it.
+    const material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0.02 })
     const mesh = new THREE.InstancedMesh(geometry, material, Math.max(1, instances.length))
     mesh.name = `scatter:${colour.toString(16)}`
 
@@ -156,6 +157,18 @@ export class Scatter {
     }
     mesh.instanceMatrix.needsUpdate = true
     mesh.count = instances.length
+    mesh.castShadow = true
+    mesh.receiveShadow = true
+
+    // Per-instance tint. One flat green for 400 trees is what makes a forest
+    // read as a texture rather than as trees.
+    const tint = new THREE.Color()
+    for (let i = 0; i < instances.length; i++) {
+      const shade = 0.78 + ((i * 2654435761) % 1000) / 1000 * 0.42
+      tint.setHex(colour).multiplyScalar(shade)
+      mesh.setColorAt(i, tint)
+    }
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
     return mesh
   }
 }

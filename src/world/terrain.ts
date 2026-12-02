@@ -291,6 +291,7 @@ export class TerrainStreamer {
     const mesh = new THREE.Mesh(geometry, this.material)
     mesh.position.set(x - this.originX, 0, z - this.originZ)
     mesh.frustumCulled = true
+    mesh.receiveShadow = true
     mesh.name = `chunk:${key}`
     this.group.add(mesh)
 
