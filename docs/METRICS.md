@@ -262,6 +262,16 @@ Absolute numbers for this path need a quiet machine, and the docs say so rather 
 - **Foam everywhere.** The crest threshold sat at half the wave height, so most of the surface took foam colour and the sea rendered as a white sheet. Raised to the top ~20% of a crest.
 - **Everything blown out.** Rock at 0.28 grey under 2.35 sun intensity and ACES exposure 1.05 read as white. Sun dropped to 1.55, exposure to 0.92, rock darkened — contrast returned without touching a single material's base colour except rock.
 
+## Combat loop
+
+| Gate | Target | Measured | Status |
+| :--- | :--- | :--- | :--- |
+| Blast damages NPCs | damage falls off with distance | 1 of 8 knocked out by one shockwave | **pass** |
+| NPCs retaliate | close and swing | player 100 → **86 HP** in 20 s, attack state observed | **pass** |
+| Downed state | recoverable | 9 s on the ground, then back up | **pass** |
+| Player health | regen gated | only after 4 s without a hit | **pass** |
+| Mission for it | `defeat-count` | three knockouts, tracked live | **pass** |
+
 ## The full ledger
 
 | Phase | Metric | Status |

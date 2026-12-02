@@ -4,6 +4,22 @@ A running record of what was built, what was measured, and what was learned. New
 
 ---
 
+## 2026-12-02 — A fight, not a diorama
+
+**Built.**
+
+- NPCs have health. A blast damages by distance falloff, flashes the figure white, and puts it on the ground for nine seconds before it gets back up.
+- NPCs retaliate. Once alert and close, they swing for 7 damage on a 1.1 s cooldown — the crowd notices you *and then does something about it*.
+- The player has health, regenerates only after four seconds without being hit, and respawns at the spawn point when it reaches zero.
+- A `defeat-count` mission trigger, so knocking people down is a mission objective rather than a side effect.
+- Hurt and down voices in the synthesiser.
+
+**Found while testing.** No NPC ever landed a hit: the alert threshold was fine, but an investigating NPC walked at base speed, so it never closed the distance. Investigating now moves at 1.7×.
+
+**Measured.** One shockwave: 8 of 8 alerted, 1 knocked out · crowd closed in and took the player from 100 to **86** HP over twenty seconds · attack state (`4`) observed · no page errors.
+
+---
+
 ## 2026-12-02 — Powers reach the crowd
 
 **Built.** A cast now lands on NPCs as well as crates: everyone inside the radius is thrown outward with a decaying knockback and every survivor's alert jumps to maximum. NPCs also bob with a walk cycle instead of gliding across the ground.
@@ -87,6 +103,22 @@ The convention is now written down in DECISIONS D15: the figure faces -Z, the ca
 **Measured.** Lead 0.72 m at 60 ms · residual 2.5 × 10⁻⁷ m mean, 4.8 × 10⁻⁷ m max over 10 snapshots and 65 inputs.
 
 **Not built.** A hosted shard and delta world sync. The transport is an interface with one implementation; a WebSocket is one more class.
+
+---
+
+## 2026-12-02 — A fight, not a diorama
+
+**Built.**
+
+- NPCs have health. A blast damages by distance falloff, flashes the figure white, and puts it on the ground for nine seconds before it gets back up.
+- NPCs retaliate. Once alert and close, they swing for 7 damage on a 1.1 s cooldown — the crowd notices you *and then does something about it*.
+- The player has health, regenerates only after four seconds without being hit, and respawns at the spawn point when it reaches zero.
+- A `defeat-count` mission trigger, so knocking people down is a mission objective rather than a side effect.
+- Hurt and down voices in the synthesiser.
+
+**Found while testing.** No NPC ever landed a hit: the alert threshold was fine, but an investigating NPC walked at base speed, so it never closed the distance. Investigating now moves at 1.7×.
+
+**Measured.** One shockwave: 8 of 8 alerted, 1 knocked out · crowd closed in and took the player from 100 to **86** HP over twenty seconds · attack state (`4`) observed · no page errors.
 
 ---
 

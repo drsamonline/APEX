@@ -56,6 +56,8 @@ export type SfxName =
   | 'ui'
   | 'toggle'
   | 'spawn'
+  | 'hurt'
+  | 'down'
 
 interface Listener {
   x: number
@@ -413,6 +415,14 @@ export class Sfx {
       case 'toggle':
         this.tone(420, 0.05, 'square', 0.07, 620)
         this.tone(620, 0.07, 'square', 0.06, 420, 0.06)
+        break
+      case 'hurt':
+        this.tone(190, 0.16, 'sawtooth', 0.16, 90)
+        this.noise(0.14, 0.12, 'bandpass', 620, 260)
+        break
+      case 'down':
+        this.tone(240, 0.7, 'sawtooth', 0.2, 55)
+        this.noise(0.8, 0.22, 'lowpass', 700, 90)
         break
       case 'spawn':
         this.tone(330, 0.2, 'sine', 0.12, 495)

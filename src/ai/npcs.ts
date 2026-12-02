@@ -29,6 +29,13 @@ interface Npc extends NpcView {
   vz: number
   /** Walk cycle phase, so the figure bobs instead of gliding. */
   gait: number
+  hp: number
+  /** Seconds until this NPC gets back up. Zero means standing. */
+  downTimer: number
+  /** Seconds until it can swing again. */
+  attackCooldown: number
+  /** Seconds since it was last hit, for the flash. */
+  hitFlash: number
 }
 
 const COLOURS = [0xc98f68, 0x7d8fa6, 0xa87f95, 0x6f9b7d]
@@ -43,6 +50,12 @@ export class NpcManager {
   private position = new THREE.Vector3()
   private scale = new THREE.Vector3(1, 1, 1)
   private noise = 0
+  private colour = new THREE.Color()
+  /** Called when a standing NPC lands a hit on the player. */
+  onAttack: ((damage: number) => void) | null = null
+  /** Called when an NPC goes down, with how many are down right now. */
+  onDown: ((downed: number) => void) | null = null
+  private downed = 0
 
   constructor(count: number, groundY: (x: number, z: number) => number, centre: { x: number; z: number }) {
     this.groundY = groundY
@@ -70,7 +83,11 @@ export class NpcManager {
         homeZ: z,
         vx: 0,
         vz: 0,
-        gait: Math.random() * Math.PI * 2
+        gait: Math.random() * Math.PI * 2,
+        hp: 100,
+        downTimer: 0,
+        attackCooldown: 0,
+        hitFlash: 0
       })
       colour.setHex(COLOURS[i % COLOURS.length])
       this.mesh.setColorAt(i, colour)
@@ -90,9 +107,17 @@ export class NpcManager {
    * Without this, casting a shockwave moved crates and left the crowd standing
    * in it — the powers were weather, not weapons.
    */
-  applyBlast(x: number, y: number, z: number, radius: number, strength: number): number {
+  applyBlast(
+    x: number,
+    y: number,
+    z: number,
+    radius: number,
+    strength: number
+  ): { hit: number; downed: number } {
     let hit = 0
+    let downed = 0
     for (const npc of this.npcs) {
+      if (npc.downTimer > 0) continue
       const dx = npc.x - x
       const dz = npc.z - z
       const dy = npc.y - y
@@ -106,11 +131,22 @@ export class NpcManager {
       npc.vx += (dx / len) * push
       npc.vz += (dz / len) * push
 
-      // A blast is the loudest thing in the world.
+      // Damage falls off the same way the push does: standing at the edge of a
+      // shockwave should hurt, not kill.
+      npc.hp -= strength * falloff * 0.035
+      npc.hitFlash = 0.25
       npc.brain.alert = 1
       this.noise = 1
+
+      if (npc.hp <= 0) {
+        npc.downTimer = 9
+        npc.hp = 0
+        downed++
+        this.downed++
+      }
     }
-    return hit
+    if (downed > 0) this.onDown?.(this.downed)
+    return { hit, downed }
   }
 
   update(dt: number, player: { x: number; y: number; z: number }, playerSpeed: number): void {
@@ -121,6 +157,30 @@ export class NpcManager {
       const dx = player.x - npc.x
       const dz = player.z - npc.z
       const distance = Math.hypot(dx, dz)
+
+      // Down and out: no decisions, no movement, back on their feet in a while.
+      if (npc.downTimer > 0) {
+        npc.downTimer -= dt
+        npc.vx *= 0.9
+        npc.vz *= 0.9
+        npc.x += npc.vx * dt
+        npc.z += npc.vz * dt
+        npc.y = this.groundY(npc.x, npc.z)
+
+        if (npc.downTimer <= 0) {
+          npc.hp = 100
+          npc.brain.alert = 0.4
+          this.downed = Math.max(0, this.downed - 1)
+        }
+        // Flat on the ground reads as downed without a second mesh.
+        this.euler.set(Math.PI / 2, npc.heading, 0, 'YXZ')
+        this.quat.setFromEuler(this.euler)
+        this.position.set(npc.x, npc.y + 0.2, npc.z)
+        this.matrix.compose(this.position, this.quat, this.scale)
+        this.mesh.setMatrixAt(i, this.matrix)
+        this.applyTint(i, npc)
+        continue
+      }
 
       const intent = npc.brain.tick(distance, playerSpeed, this.noise, dt)
       npc.state = npc.brain.state
@@ -137,6 +197,9 @@ export class NpcManager {
       else speed = 0
 
       if (intent & INTENT.SPRINT) speed *= 2.4
+      // Investigating has to actually close the distance, or a curious NPC
+      // wanders at walking pace and never arrives.
+      else if (intent & INTENT.APPROACH) speed *= 1.7
 
       // Turn towards the target heading rather than snapping to it.
       let delta = heading - npc.heading
@@ -147,6 +210,13 @@ export class NpcManager {
       npc.x += Math.sin(npc.heading) * speed * dt + npc.vx * dt
       npc.z += Math.cos(npc.heading) * speed * dt + npc.vz * dt
       npc.y = this.groundY(npc.x, npc.z)
+
+      // Retaliation: close enough and alert enough means it swings.
+      npc.attackCooldown = Math.max(0, npc.attackCooldown - dt)
+      if (npc.state === NPC_STATE.ATTACK && npc.attackCooldown === 0 && distance < 3.4) {
+        npc.attackCooldown = 1.1
+        this.onAttack?.(7)
+      }
 
       // Knockback decays; it is a push, not a permanent velocity.
       const damping = Math.exp(-dt * 3.2)
@@ -162,13 +232,31 @@ export class NpcManager {
       this.position.set(npc.x, npc.y + bob, npc.z)
       this.matrix.compose(this.position, this.quat, this.scale)
       this.mesh.setMatrixAt(i, this.matrix)
+      this.applyTint(i, npc)
     }
 
     this.mesh.instanceMatrix.needsUpdate = true
   }
 
+  /** Flash white for a moment after a hit; colour-coded otherwise. */
+  private applyTint(index: number, npc: Npc): void {
+    npc.hitFlash = Math.max(0, npc.hitFlash - 0.016)
+    if (npc.hitFlash > 0) this.colour.setHex(0xffd9c0)
+    else this.colour.setHex(COLOURS[index % COLOURS.length])
+    this.mesh.setColorAt(index, this.colour)
+    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true
+  }
+
   get count(): number {
     return this.npcs.length
+  }
+
+  get standing(): number {
+    return this.npcs.reduce((n, npc) => (npc.downTimer > 0 ? n : n + 1), 0)
+  }
+
+  get knockedOut(): number {
+    return this.downed
   }
 
   get alerted(): number {

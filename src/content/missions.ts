@@ -6,7 +6,7 @@
  * assemble missions at runtime without a build step.
  */
 
-export type TriggerKind = 'enter-radius' | 'survive-seconds' | 'reach-altitude' | 'alert-npcs'
+export type TriggerKind = 'enter-radius' | 'survive-seconds' | 'reach-altitude' | 'alert-npcs' | 'defeat-count'
 
 export interface Trigger {
   kind: TriggerKind
@@ -52,6 +52,13 @@ export const MISSIONS: Mission[] = [
     reward: { xp: 300, unlock: 'flight-burst' }
   },
   {
+    id: 'clear-the-square',
+    title: 'Clear the Square',
+    brief: 'Knock out three of them. They get back up, so be quick.',
+    triggers: [{ kind: 'defeat-count', count: 3 }],
+    reward: { xp: 380 }
+  },
+  {
     id: 'draw-them-out',
     title: 'Draw Them Out',
     brief: 'Get six of them looking for you at once.',
@@ -70,6 +77,7 @@ export interface MissionRuntimeState {
 export interface MissionContext {
   player: { x: number; y: number; z: number }
   alerted: number
+  defeated: number
   dt: number
 }
 
@@ -119,6 +127,12 @@ export class MissionRuntime {
         const target = trigger.altitude ?? 100
         this.state.progress = Math.min(1, Math.max(0, context.player.y / target))
         if (context.player.y >= target) this.complete(mission)
+        break
+      }
+      case 'defeat-count': {
+        const needed = trigger.count ?? 3
+        this.state.progress = Math.min(1, context.defeated / needed)
+        if (context.defeated >= needed) this.complete(mission)
         break
       }
       case 'alert-npcs': {

@@ -42,6 +42,7 @@ declare global {
       }
       particles: () => { capacity: number; spawned: number }
       cast: (index?: number) => { ability: unknown; reason?: string }
+      health: () => { hp: number; knockedOut: boolean }
       scatter: () => { trees: number; rocks: number; builds: number; buildMs: number }
       waterInfo: () => { updates: number; lastMs: number; maxMs: number; hz: number }
       net: () => {
@@ -64,6 +65,8 @@ declare global {
       npcs: () => {
         count: number
         alerted: number
+        standing: number
+        knockedOut: number
         states: number[]
         director: { tension: number; spawnRate: number }
       }

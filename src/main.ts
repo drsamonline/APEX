@@ -146,6 +146,32 @@ async function main(): Promise<void> {
   const npcs = new NpcManager(npcCount, groundY, spawn)
   sceneBundle.scene.add(npcs.mesh)
 
+  // --- player health -------------------------------------------------------
+  let playerHp = 100
+  let sinceDamage = 0
+  let knockedOut = false
+
+  npcs.onAttack = (damage: number) => {
+    if (knockedOut) return
+    playerHp = Math.max(0, playerHp - damage)
+    sinceDamage = 0
+    sfx.play('hurt')
+    if (playerHp <= 0) {
+      knockedOut = true
+      sfx.play('down')
+      toast('you went down — respawning')
+      window.setTimeout(() => {
+        physics.teleport(spawn.x, spawn.z)
+        playerHp = 100
+        knockedOut = false
+        firstSync = true
+      }, 1400)
+    }
+  }
+  npcs.onDown = (count: number) => {
+    toast(`one down — ${count} on the ground`)
+  }
+
   const director = new Director()
   const missions = new MissionRuntime({ x: spawn.x, z: spawn.z })
   missions.onComplete = (mission) => {
@@ -396,9 +422,17 @@ async function main(): Promise<void> {
       dt
     )
     sfx.setTension(Math.max(tension, sfx.tension * 0.98))
+    // Health regenerates only after a few seconds without being hit, so a
+    // crowd cannot be out-waited by standing still.
+    sinceDamage += dt
+    if (sinceDamage > 4 && playerHp < 100) {
+      playerHp = Math.min(100, playerHp + 9 * dt)
+    }
+
     missions.update({
       player: { x: px + originX, y: sceneBundle.player.position.y, z: pz + originZ },
       alerted: npcs.alerted,
+      defeated: npcs.knockedOut,
       dt
     })
     effects.measure('powers', () => powers.update(dt))
@@ -477,6 +511,7 @@ async function main(): Promise<void> {
           : 'all missions complete',
         npcs: npcs.count,
         alerted: npcs.alerted,
+        health: playerHp,
         tension: Math.round(tension * 100) / 100,
         scatter: `${scatter.stats.trees}t ${scatter.stats.rocks}r`,
         water: `${water.stats.lastMs.toFixed(1)} ms`,
@@ -595,9 +630,12 @@ async function main(): Promise<void> {
       completed: [...missions.state.completed],
       remaining: missions.remaining
     }),
+    health: () => ({ hp: Math.round(playerHp), knockedOut }),
     npcs: () => ({
       count: npcs.count,
       alerted: npcs.alerted,
+      standing: npcs.standing,
+      knockedOut: npcs.knockedOut,
       states: npcs.npcs.map((n) => n.state),
       director: { tension: director.tension, spawnRate: director.spawnRate }
     }),
