@@ -24,6 +24,10 @@ Each is listed with its licence in [docs/REPOS.md](docs/REPOS.md). Nothing from 
 | :--- | :--- | :--- |
 | [`drsamonline/Hellgate`](https://github.com/drsamonline/Hellgate) | MIT | The WebAudio synthesiser in `src/audio/sfx.ts` — master limiter, positional panning with occlusion, breathing drone, ambient beds, and the idea that the mix carries tension. Rewritten in TypeScript with a vocabulary of footsteps and flight instead of gunfire. |
 
+## Character
+
+The player figure is built from primitives in `src/render/character.ts`. Its palette — skin, hair, jacket, trousers — is sampled from a photograph of the author, by quantising the portrait to five colours per region. It is a stylised figure in those colours; it is not a portrait and does not attempt a likeness.
+
 ## Assets
 
 No third-party art is bundled. The sky dome, terrain, obstacles, player capsule and every sound are generated in code. When CC0 assets arrive in Batch 7, each source is credited here with its licence.

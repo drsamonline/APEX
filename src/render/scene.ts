@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { generateLayout, SPAWN, type Obstacle } from '../world/layout'
 import { CAPSULE_HALF_HEIGHT, CAPSULE_RADIUS } from '../physics/constants'
+import { createCharacter, type Character } from './character'
 
 /**
  * The Batch 1 scene: sky dome, procedural ground, the deterministic obstacle
@@ -11,6 +12,7 @@ import { CAPSULE_HALF_HEIGHT, CAPSULE_RADIUS } from '../physics/constants'
 export interface SceneBundle {
   scene: THREE.Scene
   player: THREE.Group
+  character: Character
   obstacles: THREE.InstancedMesh
   drawCallBudget: number
 }
@@ -30,14 +32,15 @@ export async function buildScene(
   const obstacles = buildObstacles(groundY)
   scene.add(obstacles)
 
-  const player = buildPlayer()
+  const character = createCharacter()
+  const player = character.group
   player.position.set(SPAWN.x, SPAWN.y, SPAWN.z)
   scene.add(player)
 
   const blob = buildContactShadow()
   player.add(blob)
 
-  return { scene, player, obstacles, drawCallBudget }
+  return { scene, player, character, obstacles, drawCallBudget }
 }
 
 function buildSkyDome(): THREE.Mesh {
@@ -120,34 +123,6 @@ function buildObstacles(groundY: (x: number, z: number) => number): THREE.Instan
   if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
   mesh.frustumCulled = true
   return mesh
-}
-
-function buildPlayer(): THREE.Group {
-  const group = new THREE.Group()
-  group.name = 'player'
-
-  const body = new THREE.Mesh(
-    new THREE.CapsuleGeometry(CAPSULE_RADIUS, CAPSULE_HALF_HEIGHT * 2, 6, 14),
-    new THREE.MeshStandardMaterial({
-      color: 0x9fe8dc,
-      roughness: 0.35,
-      metalness: 0.45,
-      emissive: 0x0d3b36,
-      emissiveIntensity: 1
-    })
-  )
-  body.name = 'capsule'
-  group.add(body)
-
-  const visor = new THREE.Mesh(
-    new THREE.BoxGeometry(0.42, 0.14, 0.12),
-    new THREE.MeshStandardMaterial({ color: 0x0a2b2a, emissive: 0x2fe0c0, emissiveIntensity: 3 })
-  )
-  visor.position.set(0, 0.42, -0.34)
-  visor.name = 'visor'
-  group.add(visor)
-
-  return group
 }
 
 /** Cheap contact shadow: a canvas radial gradient, no shadow map in Batch 1. */

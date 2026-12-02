@@ -11,7 +11,7 @@ import type { QueryWorld } from './physics/query-world'
 import { TsCore } from './sim/ts-core'
 import { loadWasmCore } from './sim/wasm-core'
 import { runParityCheck } from './sim/parity'
-import { FIXED_DT, SX, SY, SZ, SVX, SVY, SVZ, SBITS, STATE_LEN, type SimCore } from './sim/types'
+import { FIXED_DT, SX, SY, SZ, SVX, SVY, SVZ, SBITS, STATE, STATE_LEN, type SimCore } from './sim/types'
 import { Metrics } from './metrics/collector'
 import { TerrainStreamer } from './world/terrain'
 import { loadTerrainSource } from './world/terrain-source'
@@ -210,6 +210,13 @@ async function main(): Promise<void> {
     query?.follow(px + originX, pz + originZ)
 
     sceneBundle.player.rotation.y = input.yaw
+
+    sceneBundle.character.update(dt, {
+      speed: Math.hypot(stateBuf[SVX], stateBuf[SVZ]),
+      flying: (stateBuf[SBITS] & STATE.FLYING) !== 0,
+      grounded: (stateBuf[SBITS] & STATE.GROUNDED) !== 0,
+      vertical: stateBuf[SVY]
+    })
 
     sim.read(stateBuf)
     audio.update(

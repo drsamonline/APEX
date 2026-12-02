@@ -4,6 +4,20 @@ A running record of what was built, what was measured, and what was learned. New
 
 ---
 
+## 2026-12-02 — landing page, audio, character
+
+**Built.**
+
+- Landing page at `/`, game moved to `/play.html`, multi-page Vite build.
+- Audio engine ported from `drsamonline/Hellgate`: master limiter, positional panning with occlusion, a breathing drone, ambient beds. Footsteps are distance-driven, flight swaps the bed, altitude drives the pad.
+- Player figure built from primitives — merged body plus four animated limbs, five draw calls — with a gait that follows speed, a flight pose and a lean.
+- README rebuilt with badges, screenshots and a sponsor block; docs index added.
+- `REPOS.md` now records what was mined from each of the author's repositories and what was rejected, with reasons.
+
+**Measured.** Draw calls 15–19 with character and terrain · 15.3K triangles · no page errors · audio bed starts on the first gesture.
+
+---
+
 ## 2026-12-02 — Batch 2, terrain
 
 **Built.**

@@ -36,6 +36,7 @@ Terrain generated in Rust · physics in a worker · shaders written once in TSL 
 | **Streamed terrain** | A quadtree of chunks around the player, doubling in size with distance, built nearest-first against a 2.5 ms per-frame budget with pooled buffers. |
 | **Terrain that is solid** | A Rapier heightfield follows the player in the worker. Renderer and physics agree to 0.11 m. |
 | **Floating origin** | At 4 km the world rebases under the player, in the renderer and in every physics body, so f32 never holds a kilometre-scale position. |
+| **A character, not a capsule** | A figure built from primitives at boot: procedural gait driven by speed, a flight pose, a lean into the run. Five draw calls, no model, no texture. |
 | **Audio with no assets** | Every sound is synthesised with WebAudio: a master limiter, positional panning with occlusion, a breathing drone and ambient beds. Ported from [Hellgate](https://github.com/drsamonline/Hellgate). |
 | **The HUD is the arbiter** | Frame time, CPU, worker round-trip, draw calls against budget, chunk build cost. A feature that does not fit the budget does not ship. |
 
@@ -149,7 +150,7 @@ APEX is free, offline-capable, and has no account, no telemetry and no server. I
 
 ## Credits
 
-Built by [Dr Sohil Momin](https://github.com/drsamonline). Runtime dependencies: [three.js](https://github.com/mrdoob/three.js) (MIT) and [Rapier](https://github.com/dimforge/rapier.js) (Apache-2.0). The audio engine is ported from [Hellgate](https://github.com/drsamonline/Hellgate). Full attribution in [CREDITS.md](CREDITS.md).
+Built by [Dr Sohil Momin](https://github.com/drsamonline). Runtime dependencies: [three.js](https://github.com/mrdoob/three.js) (MIT) and [Rapier](https://github.com/dimforge/rapier.js) (Apache-2.0). The audio engine is ported from [Hellgate](https://github.com/drsamonline/Hellgate); the character palette is sampled from the author's portrait. Full attribution in [CREDITS.md](CREDITS.md).
 
 ## Licence
 
