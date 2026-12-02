@@ -1,0 +1,11 @@
+[package]
+name = "apex-terrain"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Batch 2 — procedural heightfield + erosion. Stub."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]

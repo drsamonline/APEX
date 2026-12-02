@@ -1,0 +1,76 @@
+# Metrics
+
+The Blueprint's rule: a phase is complete only when its metric is measured and satisfied. This file holds the ledger, the method, and the result of every measurement taken so far.
+
+## Batch 1 gates
+
+| Gate | Target | Source of truth | Status |
+| :--- | :--- | :--- | :--- |
+| Main-thread CPU | < 8 ms per frame | `report().cpuMs.p50` | 4.8 ms — **pass, with caveat** |
+| Draw calls (desktop) | < 100 | `report().drawCalls` | 7 p50 / 14 max — **pass** |
+| Frame rate | 60 FPS desktop | `report().fps` | **unverified** |
+| Chunk-load spike | none > 20 ms | not applicable yet | Batch 2 |
+
+### The caveat on CPU time
+
+The measurement environment has no GPU. Chromium runs on SwiftShader, a CPU rasteriser, so `renderer.render()` returns only after the driver has rasterised the frame. That makes `cpuMs` an *upper bound* on real main-thread cost, not an estimate of it: on real hardware the same call hands a command buffer to the driver and returns.
+
+`cpuMs.p50 = 4.8 ms` at 960×600 and `4.2 ms` at 320×240 are therefore conservative. The dependency of frame time on pixel count (216 ms at 320×240 → 1 000+ ms at 960×600, roughly the area ratio) confirms the cost is fill rate, not game logic.
+
+### What is genuinely verified
+
+- Draw calls: 7 typical, 14 worst observed, against a 100 budget. 44 obstacles are one `InstancedMesh`; the scene is 6 objects.
+- Simulation cost: `sim tick` reports 0.020 ms — the fixed-step core is not the bottleneck.
+- Physics: 45 colliders built in 562 ms inside the worker; the capsule settles at y = 1.015–1.019 (capsule half-height 1.0 + controller offset 0.02) with no creep over 6 s.
+- Boot: renderer init 616 ms, worker physics build 562 ms, on software rendering.
+
+### What must still be measured
+
+Frame rate and mobile cold start need real hardware: a mid-range Android device and a desktop with a discrete GPU. Until then the 60 FPS and 30 FPS gates stay **unverified** rather than "passing".
+
+## How to measure
+
+```bash
+npm run build
+npm run smoke           # boots the built site in headless Chromium, prints the report
+npm run smoke -- 20     # longer sample
+```
+
+Or in any browser:
+
+```js
+window.__APEX.report()
+```
+
+returns:
+
+```json
+{
+  "samples": 900,
+  "fps": 59.8,
+  "frameMs": { "p50": 16.7, "p95": 18.2, "max": 41.0 },
+  "cpuMs":   { "p50": 3.1, "p95": 5.4, "max": 9.8 },
+  "drawCalls": { "p50": 7, "max": 14 },
+  "trianglesMax": 2874,
+  "stepsPerFrame": { "p50": 1, "max": 5 },
+  "framesOverBudget": 3,
+  "budgetMs": 16.67
+}
+```
+
+The HUD shows the same numbers live. **It is the arbiter**: a feature that does not fit the budget is not shipped.
+
+## The full ledger
+
+| Phase | Metric | Status |
+| :--- | :--- | :--- |
+| 1. Rendering spine | CPU < 8 ms, draws < 100 desktop | measured, see above |
+| 2. World | 60 FPS across biomes, no chunk spike > 20 ms | not started |
+| 3. Physics | no step/render jitter, main-thread physics ≈ 0 | worker in place, jitter unmeasured |
+| 4. VFX | 100K particles @ 60 FPS, no effect > 2 ms | not started |
+| 5. Atmosphere | no single effect > 1 ms, mobile disables clouds | not started |
+| 6. Hardening | 60 FPS desktop, 30 FPS mobile, cold start < 15 s | not started |
+
+## A note on the draw-call counter
+
+`renderer.info.render.calls` on the WebGPU node renderer is a **lifetime** counter, not a per-frame one; the per-frame value is `info.render.drawCalls`. Reading the wrong field produces a number that climbs forever and a HUD that flatters the build. `readRenderInfo()` in `src/render/renderer.ts` is the only place that reads it.

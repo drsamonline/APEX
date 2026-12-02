@@ -1,0 +1,162 @@
+import * as THREE from 'three'
+
+/**
+ * Renderer capability ladder.
+ *
+ * 1. WebGPU node renderer (TSL → WGSL), reversed depth buffer.
+ * 2. WebGPU node renderer forced onto WebGL2 (TSL → GLSL). Same scene graph,
+ *    same materials, lower budgets.
+ * 3. Plain WebGLRenderer with non-node materials, for machines where the node
+ *    renderer cannot start at all.
+ *
+ * The WebGPU adapter is probed *before* any renderer touches the canvas: a
+ * failed context claim would poison the element for the fallback.
+ */
+
+export type Backend = 'webgpu' | 'webgl2-tsl' | 'webgl2'
+
+/** The narrow slice of renderer API the game actually uses. */
+export interface ApexRenderer {
+  setSize(width: number, height: number, updateStyle?: boolean): void
+  setPixelRatio(ratio: number): void
+  setClearColor(color: THREE.ColorRepresentation, alpha?: number): void
+  render(scene: THREE.Scene, camera: THREE.Camera): void
+  dispose(): void
+  /**
+   * Metrics differ between the two renderers: WebGLRenderer reports
+   * `info.render.calls` (per frame), while the WebGPU node renderer reports
+   * `info.render.calls` as a *lifetime* total and the per-frame value as
+   * `info.render.drawCalls`. Always read through `readRenderInfo()`.
+   */
+  info: { render: Record<string, number> }
+  toneMapping: THREE.ToneMapping
+  toneMappingExposure: number
+}
+
+export interface RendererBundle {
+  renderer: ApexRenderer
+  backend: Backend
+  /** True when materials must be node (TSL) materials. */
+  nodeBased: boolean
+  adapterInfo: string
+  initMs: number
+}
+
+/**
+ * Per-frame draw-call and triangle counts, whichever renderer is in use.
+ * Reading `info.render.calls` directly on the node renderer yields a lifetime
+ * counter that climbs forever — a HUD that lies is worse than no HUD.
+ */
+export function readRenderInfo(renderer: ApexRenderer): { calls: number; triangles: number } {
+  const render = renderer.info.render
+  const calls = render.drawCalls ?? render.calls ?? 0
+  const triangles = render.triangles ?? 0
+  return { calls, triangles }
+}
+
+export const QUALITY = {
+  webgpu: { pixelRatioCap: 2, maxDrawCalls: 100 },
+  'webgl2-tsl': { pixelRatioCap: 1.5, maxDrawCalls: 60 },
+  webgl2: { pixelRatioCap: 1.5, maxDrawCalls: 50 }
+} as const
+
+export async function createRenderer(canvas: HTMLCanvasElement): Promise<RendererBundle> {
+  const t0 = performance.now()
+  const dpr = Math.min(window.devicePixelRatio || 1, 2)
+
+  const gpu = await probeWebGPU()
+
+  if (gpu.available) {
+    try {
+      const { WebGPURenderer } = await import('three/webgpu')
+      const renderer = new WebGPURenderer({
+        canvas,
+        antialias: true,
+        alpha: false,
+        reversedDepthBuffer: true,
+        powerPreference: 'high-performance'
+      })
+      await renderer.init()
+      configure(renderer)
+      renderer.setPixelRatio(Math.min(dpr, QUALITY.webgpu.pixelRatioCap))
+      return {
+        renderer: renderer as unknown as ApexRenderer,
+        backend: 'webgpu',
+        nodeBased: true,
+        adapterInfo: gpu.info,
+        initMs: performance.now() - t0
+      }
+    } catch (err) {
+      console.warn('[apex] WebGPU renderer failed to start, falling back.', err)
+    }
+  }
+
+  try {
+    const { WebGPURenderer } = await import('three/webgpu')
+    const renderer = new WebGPURenderer({
+      canvas,
+      antialias: true,
+      alpha: false,
+      forceWebGL: true
+    })
+    await renderer.init()
+    configure(renderer)
+    renderer.setPixelRatio(Math.min(dpr, QUALITY['webgl2-tsl'].pixelRatioCap))
+    return {
+      renderer: renderer as unknown as ApexRenderer,
+      backend: 'webgl2-tsl',
+      nodeBased: true,
+      adapterInfo: gpu.info,
+      initMs: performance.now() - t0
+    }
+  } catch (err) {
+    console.warn('[apex] Node renderer on WebGL2 failed, using classic WebGLRenderer.', err)
+  }
+
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: true,
+    alpha: false,
+    powerPreference: 'high-performance'
+  })
+  configure(renderer)
+  renderer.setPixelRatio(Math.min(dpr, QUALITY.webgl2.pixelRatioCap))
+  return {
+    renderer: renderer as unknown as ApexRenderer,
+    backend: 'webgl2',
+    nodeBased: false,
+    adapterInfo: 'no WebGPU adapter',
+    initMs: performance.now() - t0
+  }
+}
+
+function configure(renderer: { toneMapping: THREE.ToneMapping; toneMappingExposure: number }): void {
+  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  renderer.toneMappingExposure = 1.05
+}
+
+/** Minimal structural types: WebGPU is present in Chrome but not in every TS lib. */
+interface GpuAdapterLike {
+  requestDevice(): Promise<{ destroy(): void } | null>
+  info?: { vendor?: string; architecture?: string; description?: string }
+}
+interface NavigatorGpuLike {
+  gpu?: { requestAdapter(options?: { powerPreference?: string }): Promise<GpuAdapterLike | null> }
+}
+
+async function probeWebGPU(): Promise<{ available: boolean; info: string }> {
+  if (typeof navigator === 'undefined') return { available: false, info: 'no navigator' }
+  const nav = navigator as unknown as NavigatorGpuLike
+  if (!nav.gpu) return { available: false, info: 'navigator.gpu missing' }
+  try {
+    const adapter = await nav.gpu.requestAdapter({ powerPreference: 'high-performance' })
+    if (!adapter) return { available: false, info: 'no adapter' }
+    const device = await adapter.requestDevice()
+    if (!device) return { available: false, info: 'no device' }
+    const label = adapter.info?.vendor ?? adapter.info?.architecture ?? adapter.info?.description ?? 'adapter'
+    device.destroy()
+    return { available: true, info: label }
+  } catch (err) {
+    return { available: false, info: err instanceof Error ? err.message : 'probe failed' }
+  }
+}

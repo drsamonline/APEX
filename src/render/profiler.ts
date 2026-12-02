@@ -1,0 +1,94 @@
+/**
+ * The profiler HUD — the only arbiter of whether a feature ships.
+ *
+ * DOM text, updated four times a second. Deliberately not a canvas overlay:
+ * drawing the profiler must not itself consume frame budget, and text nodes
+ * cost nothing between updates.
+ */
+
+export interface ProfilerSample {
+  backend: string
+  core: string
+  fps: number
+  frameMs: number
+  cpuMs: number
+  simMs: number
+  workerRttMs: number
+  drawCalls: number
+  triangles: number
+  steps: number
+  drawCallBudget: number
+}
+
+export class Profiler {
+  private fields: Record<string, HTMLElement | null>
+  private bar: HTMLElement | null
+  private lastUpdate = 0
+  visible = true
+
+  constructor(root: HTMLElement) {
+    const get = (id: string): HTMLElement | null => root.querySelector(`#${id}`)
+    this.fields = {
+      backend: get('m-backend'),
+      core: get('m-core'),
+      fps: get('m-fps'),
+      frame: get('m-frame'),
+      cpu: get('m-cpu'),
+      sim: get('m-sim'),
+      worker: get('m-worker'),
+      draws: get('m-draws'),
+      tris: get('m-tris'),
+      steps: get('m-steps')
+    }
+    this.bar = get('m-bar')
+  }
+
+  toggle(): void {
+    this.visible = !this.visible
+    const root = this.bar?.closest('.hud') as HTMLElement | null
+    if (root) root.style.display = this.visible ? '' : 'none'
+  }
+
+  update(sample: ProfilerSample, nowMs: number): void {
+    if (!this.visible) return
+    if (nowMs - this.lastUpdate < 240) return
+    this.lastUpdate = nowMs
+
+    this.set('backend', sample.backend, 'ok')
+    this.set('core', sample.core, sample.core === 'wasm' ? 'ok' : 'warn')
+    this.set('fps', sample.fps.toFixed(1), grade(sample.fps, 58, 40))
+    this.set('frame', `${sample.frameMs.toFixed(2)} ms`, grade(16.67 - sample.frameMs, 0.01, -4))
+    this.set('cpu', `${sample.cpuMs.toFixed(2)} ms`, grade(8 - sample.cpuMs, 0.01, -3))
+    this.set('sim', `${sample.simMs.toFixed(3)} ms`)
+    this.set('worker', `${sample.workerRttMs.toFixed(2)} ms`)
+    this.set('draws', `${sample.drawCalls} / ${sample.drawCallBudget}`, sample.drawCalls <= sample.drawCallBudget ? 'ok' : 'bad')
+    this.set('tris', formatCount(sample.triangles))
+    this.set('steps', String(sample.steps))
+
+    if (this.bar) {
+      const ratio = Math.min(1, sample.frameMs / 16.67)
+      this.bar.style.width = `${(ratio * 100).toFixed(1)}%`
+      this.bar.style.background = ratio > 1 ? '#ff6b6b' : ratio > 0.8 ? '#ffb454' : '#57e0c8'
+    }
+  }
+
+  private set(key: string, value: string, cls?: string): void {
+    const el = this.fields[key]
+    if (!el) return
+    el.textContent = value
+    el.className = `v${cls ? ` ${cls}` : ''}`
+  }
+}
+
+/** Green when `margin` is positive, amber near zero, red well below. */
+function grade(margin: number, okAt: number, badAt: number): string {
+  if (margin >= okAt) return 'ok'
+  if (margin >= badAt) return 'warn'
+  return 'bad'
+}
+
+function formatCount(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`
+  return String(n)
+}

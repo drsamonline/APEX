@@ -1,0 +1,11 @@
+[package]
+name = "apex-ai"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Batch 7 — NPC behaviour trees, GOAP and world director. Stub."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]

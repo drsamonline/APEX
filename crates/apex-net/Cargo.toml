@@ -1,0 +1,11 @@
+[package]
+name = "apex-net"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Batch 8 — authoritative shard, prediction and reconciliation. Stub."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
