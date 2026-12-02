@@ -15,6 +15,7 @@ Terrain generated in Rust · physics in a worker · shaders written once in TSL 
 [![rust tests](https://img.shields.io/badge/rust%20tests-17%20passing-brightgreen)](crates)
 [![webgpu](https://img.shields.io/badge/WebGPU-%2B%20WebGL2%20fallback-7b6cff)](docs/DECISIONS.md)
 [![batches](https://img.shields.io/badge/batches-1%E2%80%932%20playable-57e0c8)](docs/ROADMAP.md)
+[![repos mined](https://img.shields.io/badge/repos%20mined-16%20read%20%C2%B7%20204%20scanned-informational)](docs/MINING.md)
 
 <br />
 
@@ -36,6 +37,7 @@ Terrain generated in Rust · physics in a worker · shaders written once in TSL 
 | **Streamed terrain** | A quadtree of chunks around the player, doubling in size with distance, built nearest-first against a 2.5 ms per-frame budget with pooled buffers. |
 | **Terrain that is solid** | A Rapier heightfield follows the player in the worker. Renderer and physics agree to 0.11 m. |
 | **Floating origin** | At 4 km the world rebases under the player, in the renderer and in every physics body, so f32 never holds a kilometre-scale position. |
+| **Save that cannot corrupt** | Versioned localStorage, every field coerced, an unreadable blob starts a new game instead of a white screen. Ported from [eldervale](https://github.com/drsamonline/eldervale). |
 | **A character, not a capsule** | A figure built from primitives at boot: procedural gait driven by speed, a flight pose, a lean into the run. Five draw calls, no model, no texture. |
 | **Audio with no assets** | Every sound is synthesised with WebAudio: a master limiter, positional panning with occlusion, a breathing drone and ambient beds. Ported from [Hellgate](https://github.com/drsamonline/Hellgate). |
 | **The HUD is the arbiter** | Frame time, CPU, worker round-trip, draw calls against budget, chunk build cost. A feature that does not fit the budget does not ship. |
@@ -121,6 +123,7 @@ crates/
 | [DECISIONS.md](docs/DECISIONS.md) | Where reality forced a change, and why |
 | [ABI.md](docs/ABI.md) | Simulation ABI and worker protocol |
 | [REPOS.md](docs/REPOS.md) | Every upstream repo, verified: licence, stars, verdict |
+| [MINING.md](docs/MINING.md) | 204 repositories scanned: what was taken, what is queued, what was rejected |
 
 ## Status
 

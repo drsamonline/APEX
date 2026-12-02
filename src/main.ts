@@ -15,6 +15,7 @@ import { FIXED_DT, SX, SY, SZ, SVX, SVY, SVZ, SBITS, STATE, STATE_LEN, type SimC
 import { Metrics } from './metrics/collector'
 import { TerrainStreamer } from './world/terrain'
 import { loadTerrainSource } from './world/terrain-source'
+import { SaveSystem, emptySave } from './core/save'
 import { Sfx } from './audio/sfx'
 import { AudioDirector } from './audio/director'
 import { setWasmBase } from './sim/wasm-module'
@@ -102,6 +103,17 @@ async function main(): Promise<void> {
   window.addEventListener('keydown', startAudio, { once: true })
   window.addEventListener('pointerdown', startAudio, { once: true })
 
+  // --- persistence -------------------------------------------------------
+  // Restore where the player was, in world coordinates: the origin rebase moves
+  // the frame underneath them, so origin-relative numbers would be wrong here.
+  let save = SaveSystem.read(SEED, physics.spawn) ?? emptySave(SEED, physics.spawn)
+  if (save.player.x !== physics.spawn.x || save.player.z !== physics.spawn.z) {
+    physics.teleport(save.player.x, save.player.z)
+    input.yaw = save.player.yaw
+    input.pitch = save.player.pitch
+  }
+  let saveTimer = 0
+
   const stateBuf = new Float32Array(STATE_LEN)
   const targetPos = new THREE.Vector3()
   let firstSync = true
@@ -148,6 +160,12 @@ async function main(): Promise<void> {
 
   window.addEventListener('keydown', (e) => {
     if (e.code === 'KeyP') profiler.toggle()
+    if (e.code === 'Backspace') {
+      SaveSystem.clear()
+      save = emptySave(SEED, physics.spawn)
+      physics.reset()
+      firstSync = true
+    }
     if (e.code === 'KeyM') {
       const muted = audio.toggle()
       if (muted) sfx.setMuted(true)
@@ -265,6 +283,26 @@ async function main(): Promise<void> {
       },
       now
     )
+    saveTimer += dt
+    if (saveTimer > 15) {
+      saveTimer = 0
+      save.player = {
+        x: px + originX,
+        y: sceneBundle.player.position.y,
+        z: pz + originZ,
+        yaw: input.yaw,
+        pitch: input.pitch
+      }
+      save.world = { seed: SEED, originX, originZ }
+      save.settings = { ...save.settings, volume: sfx.volume, muted: sfx.muted }
+      save.stats = {
+        distance: save.stats.distance + Math.hypot(stateBuf[SVX], stateBuf[SVZ]) * dt * steps,
+        maxAltitude: Math.max(save.stats.maxAltitude, sceneBundle.player.position.y),
+        seconds: save.stats.seconds + dt
+      }
+      SaveSystem.write(save)
+    }
+
     simMs = 0
   }
 

@@ -4,6 +4,16 @@ A running record of what was built, what was measured, and what was learned. New
 
 ---
 
+## 2026-12-02 — mining pass and persistence
+
+**Read.** 204 repositories scanned; 16 cloned and read in full — `eldervale`, `neon-engine`, `game-kit`, `audio-kit`, `art-kit`, `motion-kit`, `ml-kit`, `frame-kit`, `export-kit`, `ui-kit`, `Hellgate`, `INDIA`, `neon-games`, `aethelgard-rpg-engine`, `dance-fight`, `retro-strike`.
+
+**Adopted.** `eldervale`'s SaveSystem became `src/core/save.ts` — versioned, every field coerced, unreadable blob returns null, a foreign seed keeps settings but drops position. Auto-saves every 15 s, restores on boot, `Backspace` clears.
+
+**Recorded.** `docs/MINING.md`: what was taken, 24 repos queued with target batches, 5 categories rejected with reasons.
+
+---
+
 ## 2026-12-02 — landing page, audio, character
 
 **Built.**
