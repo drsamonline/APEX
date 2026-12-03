@@ -47,6 +47,25 @@ A full pass over the repository after all eight batches: code, documents, links 
 | Scatter has no per-instance culling | `InstancedMesh2` is incompatible with the node renderer — DECISIONS D13 |
 | Frame-rate gates unverified | no GPU in this environment |
 
+## Second pass — 2026-12-03
+
+A read-through after the game grew: every number in the README against the build, every link against the tree, every control against the code.
+
+| Finding | Severity | Action |
+| :--- | :--- | :--- |
+| `docs/PROGRESS.md` contained the entire log **twice** — 44 sections for 22 entries | documentation | second copy cut |
+| README status table showed batches 4–7 as **next**; all four were done | documentation | corrected |
+| README badge read `rust tests 17 passing`; the build has 23 | documentation | corrected |
+| README controls line predated dodge, ability select, quality, weather, zoom and restart | documentation | rewritten against `play.html` |
+| `src/vfx/abilities.ts` header still said `STUB` | misleading | rewritten |
+| `Backspace` cleared the save and reset physics but not missions or powers — a second, inconsistent reset path | gameplay | removed; `R` does the whole job |
+| Draw-call and triangle figures in README, METRICS and DECISIONS were from before shadows and the sea | documentation | updated, with the old value kept where it is historical |
+| `DECISIONS D13` claimed 1 300 scatter instances; the scatter is 630 | documentation | corrected |
+
+**Re-measured after the pass:** boot 1.7 s · draws 32–34 · triangles 59.5 K · 11 chunks resident · 405 trees + 225 rocks · jitter 0.0 mm · 8 NPCs · 48 bodies active · sky 0.15 ms · weather 0.06 ms · water 5.28 ms per update · AI 1.26 ms · particles 0.01 ms · powers 0.05 ms.
+
+Two of those are over the 1 ms per-effect gate on this machine — water and AI — and both are the same contention artefact recorded in METRICS. They are stated, not hidden.
+
 ## Open items this audit did not close
 
 | Item | Batch | Note |

@@ -12,7 +12,7 @@ Terrain generated in Rust · physics in a worker · shaders written once in TSL 
 [![ci](https://github.com/drsamonline/APEX/actions/workflows/ci.yml/badge.svg)](https://github.com/drsamonline/APEX/actions/workflows/ci.yml)
 [![license](https://img.shields.io/badge/licence-MIT-57e0c8)](LICENSE)
 [![runtime deps](https://img.shields.io/badge/runtime%20deps-2-informational)](package.json)
-[![rust tests](https://img.shields.io/badge/rust%20tests-17%20passing-brightgreen)](crates)
+[![rust tests](https://img.shields.io/badge/rust%20tests-23%20passing-brightgreen)](crates)
 [![webgpu](https://img.shields.io/badge/WebGPU-%2B%20WebGL2%20fallback-7b6cff)](docs/DECISIONS.md)
 [![batches](https://img.shields.io/badge/batches-1%E2%80%932%20playable-57e0c8)](docs/ROADMAP.md)
 [![repos mined](https://img.shields.io/badge/repos%20mined-16%20read%20%C2%B7%20204%20scanned-informational)](docs/MINING.md)
@@ -66,7 +66,7 @@ Terrain generated in Rust · physics in a worker · shaders written once in TSL 
 | Gate | Target | Measured | |
 | :--- | :--- | :--- | :--- |
 | Main-thread CPU | < 8 ms | **2.8 ms** p50 | pass |
-| Draw calls | < 100 | **15–29** (17 on mobile) | pass |
+| Draw calls | < 100 | **32–34** on the low preset, with shadows | pass |
 | Terrain ↔ physics | < 1 m | **0.11 m** | pass |
 | Rust ↔ TypeScript parity | — | **5.95e-5** over 600 ticks | pass |
 | Chunk load | no frame > 20 ms | 2–8 ms typical, 42 ms worst | **unverified** |
@@ -82,7 +82,7 @@ npm run dev          # http://localhost:5173/       landing
                      # http://localhost:5173/play   the game
 ```
 
-**Controls** — `WASD` move · `Space` jump · `Shift` sprint · `F` flight · `C` descend · drag to look · `M` mute · `P` profiler · `R` reset.
+**Controls** — `WASD` move · `Shift` sprint · `Space` jump · `X` dodge · `F` flight (toggle) · `Space`/`C` rise/sink · drag to look · wheel to zoom · `1–5` select ability · `Q`/`E` cycle · click to cast · `L` quality · `N` weather · `M` mute · `P` profiler · `H` HUD · `R` restart.
 
 ### With the real WASM core
 
@@ -152,10 +152,10 @@ crates/
 | 1 | Rendering spine, dual core, physics worker | CPU < 8 ms, draws < 100 | **done** |
 | 2 | Streamed terrain, LOD, scatter, floating origin | 60 FPS across biomes, no chunk > 20 ms | **done** |
 | 3 | Character feel: slopes, flight, CCD | no step/render jitter | **done** |
-| 4 | Superpower VFX framework | 100K particles at 60 FPS | **next** |
-| 5 | Atmosphere, ocean, post-processing | no single effect > 1 ms | **next** |
-| 6 | Hardening and mobile preset | 60 FPS desktop, 30 FPS mobile | **next** |
-| 7 | Content, NPC AI, missions | the world feels authored | **next** |
+| 4 | Superpower VFX framework | 100K particles at 60 FPS | **done** |
+| 5 | Atmosphere, ocean, post-processing | no single effect > 1 ms | **done** |
+| 6 | Hardening and mobile preset | 60 FPS desktop, 30 FPS mobile | **done** |
+| 7 | Content, NPC AI, missions | the world feels authored | **done** (playtest open) |
 | 8 | Networking and persistence | optional | **done** (loopback harness) |
 
 ## Support

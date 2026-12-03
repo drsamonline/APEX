@@ -1,5 +1,5 @@
 /**
- * Batch 4 — superpower schema and VFX framework. STUB.
+ * The ability schema and the runtime that casts from it. Batch 4, delivered.
  *
  * The schema is written now because every later system reads from it: the sim
  * core, the particle system, the physics query pipeline and the UI all consume

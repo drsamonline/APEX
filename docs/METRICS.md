@@ -81,7 +81,7 @@ The HUD shows the same numbers live. **It is the arbiter**: a feature that does 
 | :--- | :--- | :--- | :--- |
 | Chunk load | no frame above 20 ms | 2–8 ms typical, 42 ms worst | **unverified** |
 | 60 FPS across biomes | 60 | 1.2 FPS on SwiftShader | **unverified** |
-| Draw calls with terrain | < 100 | 16–24 | **pass** |
+| Draw calls with terrain | < 100 | 16–24 at the time; **32–34** now, with shadows and the beacon | **pass** |
 | Terrain/physics agreement | < 1 m | 0.03–0.34 m | **pass** |
 | Chunk streaming | continuous | 26 resident, 44 built, 22 retired in one run | **pass** |
 
@@ -231,7 +231,7 @@ Two numbers come out of the harness, and only one of them is about correctness.
 | Props in few draw calls | — | 630 instances in **2** draw calls | **pass** |
 | Placement on solid ground | never floating, never in the sea | rejection-sampled from the same height function physics uses | **pass** |
 | Scatter cost | — | 59 ms to build 630 placements, rebuilt every 120 m | **acceptable** |
-| Triangles | — | 28.3 K total scene | **pass** |
+| Triangles | — | 28.3 K at the time; **59.5 K** now, with shadows and the sea | **pass** |
 | Per-instance culling | from `InstancedMesh2` | **not available** — see DECISIONS D13 | **not met** |
 
 ## Ocean — FFT wave field

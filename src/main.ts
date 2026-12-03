@@ -495,12 +495,6 @@ async function main(): Promise<void> {
 
   window.addEventListener('keydown', (e) => {
     if (e.code === 'KeyP') profiler.toggle()
-    if (e.code === 'Backspace') {
-      SaveSystem.clear()
-      save = emptySave(SEED, physics.spawn)
-      physics.reset()
-      firstSync = true
-    }
     if (e.code >= 'Digit1' && e.code <= 'Digit5') {
       powers.select(Number(e.code.slice(5)) - 1)
     }

@@ -108,7 +108,7 @@ Where the Blueprint left a choice open, or where following it literally would ha
 
 **Decision.** Plain `THREE.InstancedMesh`, two draw calls for 630 props. The dependency was removed.
 
-**What is lost.** Per-instance culling. 1 300 instances are submitted whether or not they are on screen. At 40 triangles a tree that is 28 000 triangles — affordable on a GPU, and measurable in the HUD.
+**What is lost.** Per-instance culling. All 630 instances are submitted whether or not they are on screen — about 28 000 triangles at 40 a tree, affordable on a GPU and measurable in the HUD.
 
 **Trigger to revisit.** If the node renderer gains an equivalent, or if the project ever runs on the classic `WebGLRenderer`, `InstancedMesh2` is a two-line swap back.
 
