@@ -98,6 +98,7 @@ try {
     core: window.__APEX.core,
     terrain: window.__APEX.terrainBackend,
     quality: window.__APEX.qualityInfo().quality,
+    budget: window.__APEX.qualityInfo().profile.drawCallBudget,
     bootMs: Math.round(window.__APEX.bootMs()),
     draws: window.__APEX.report().drawCalls,
     triangles: window.__APEX.report().trianglesMax,
@@ -114,7 +115,10 @@ try {
   check('simulation core is running', boot.core === 'wasm' || boot.core === 'ts', boot.core)
   check('terrain source is running', boot.terrain === 'wasm' || boot.terrain === 'ts', boot.terrain)
   check('boot under 15 s', boot.bootMs < 15000, `${boot.bootMs} ms`)
-  check('draw calls inside the preset budget', boot.draws.p50 < 60, `${boot.draws.p50} p50`)
+  // Against the preset's own budget, not a constant: the low path allows 50 and
+  // the high path allows 100, and a CI runner may detect either.
+  check('draw calls inside the preset budget', boot.draws.p50 <= boot.budget,
+    `${boot.draws.p50} p50, budget ${boot.budget} (${boot.quality})`)
 
   // --- world ----------------------------------------------------------------
   const chunkPoll = await until(async () => {
