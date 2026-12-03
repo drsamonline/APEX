@@ -12,6 +12,7 @@ Everything a session needs to pick this project up without the conversation that
 
 | Document | Read it when | What it holds |
 | :--- | :--- | :--- |
+| [STATE.md](STATE.md) | **arriving cold** | What this is, what it measures, what it does not, and how to check any of it |
 | [BLUEPRINT.md](BLUEPRINT.md) | first | The architecture of record: stack, eight phases, parity ledger |
 | [MASTER_PROMPT.md](MASTER_PROMPT.md) | first | The command: five core rules, seven execution batches |
 | [ROADMAP.md](ROADMAP.md) | planning | What ships when, and the metric that closes each batch |

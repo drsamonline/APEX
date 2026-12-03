@@ -133,6 +133,9 @@ crates/
 
 ## Documents
 
+**New here?** [State of the build](docs/STATE.md) is the one page that explains what this is, what it measures and what it does not.
+
+
 | Document | What it holds |
 | :--- | :--- |
 | [BLUEPRINT.md](docs/BLUEPRINT.md) | The architecture of record: stack, eight phases, parity ledger |
