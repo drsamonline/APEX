@@ -51,6 +51,7 @@ Every number below is reproducible with the script named beside it.
 | Reconciliation residual | 2.5 × 10⁻⁷ m | `__APEX.net()` with `?net=1` |
 | Cold start | 1.7 s desktop | profiler HUD, `boot` |
 | Rust tests | 23 | CI, or `cargo test` |
+| TypeScript tests | 23 | `npm test` |
 
 ---
 
@@ -97,6 +98,7 @@ Every figure in this repository has a route to it, and none of them require trus
 | :--- | :--- |
 | Types and build | `npm run typecheck && npm run build` |
 | Rust tests | `cargo test --manifest-path crates/Cargo.toml` |
+| TypeScript tests | `npm test` |
 | Ocean cost | `bash scripts/bench-ocean.sh` |
 | AI cost | `bash scripts/bench-ai.sh 8` |
 | Runtime metrics | open `/play.html`, read the HUD, or `__APEX.report()` in the console |

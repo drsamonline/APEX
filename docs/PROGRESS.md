@@ -4,6 +4,18 @@ A running record of what was built, what was measured, and what was learned. New
 
 ---
 
+## 2026-12-03 — The TypeScript side gets tests
+
+**Built.** 23 tests over the pure modules: FFT round trips and a strided-vs-contiguous check, spectrum determinism and height range, save coercion against six kinds of garbage plus a v1 migration, mission triggers, restore and reset, and brain state transitions.
+
+**Why.** The Rust side has had tests since the first batch. The TypeScript side had none — and that is where the sign errors lived. The character faced the camera for a day because nothing checked which way a figure points.
+
+**Measured.** 23 passing on the first real run. `npm test`, and CI runs it on every push.
+
+**Found.** The test runner's first version imported from the wrong path: `tsc` preserves the source tree, so the modules land at `.test-build/render/ocean/fft.js`, not `.test-build/fft.js`. Five files failed with the same `ERR_MODULE_NOT_FOUND` until the paths were fixed.
+
+---
+
 ## 2026-12-03 — The two numbers that failed their own gate
 
 **Built.**

@@ -320,6 +320,15 @@ The cost is one extra render pass over the casters, and it buys the depth cue th
 | Occlusion | behind terrain is duller | `occludeTest` casts through the query world | **pass** |
 | Cost | — | one raycast per positional sound, not per frame | **pass** |
 
+## Test coverage
+
+| Suite | Count | Covers |
+| :--- | ---: | :--- |
+| Rust | 23 | simulation core, terrain, NPC brain, director, wire format |
+| TypeScript | 23 | FFT round trips, spectrum determinism and range, save coercion and v1 migration, mission triggers and restore, brain state transitions |
+
+`npm test` runs the TypeScript suite; both run in CI on every push. The TypeScript side had **no tests at all** until this pass, which is how three sign errors in the character reached a player.
+
 ## AI, measured in isolation
 
 `bash scripts/bench-ai.sh [count]` runs the same `NpcManager` against a synthetic height field in a quiet node process — no browser, no rasteriser, no frame loop.
