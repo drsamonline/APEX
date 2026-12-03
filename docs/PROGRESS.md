@@ -13,7 +13,7 @@ A running record of what was built, what was measured, and what was learned. New
 
 **Measured properly.** The in-game effect timer cannot separate the work from the browser, so the transform is now benchmarked alone: `bash scripts/bench-ocean.sh` runs 200 updates in a quiet node process. At the low preset the entire spectrum-to-height-field pipeline costs **0.28 ms**. The 5.3 ms the HUD showed was the same code on a main thread that was also software-rasterising a frame.
 
-**Still open.** AI measures 1.23 ms in-page for 8 NPCs and has no equivalent isolated benchmark; the steering and slope changes cut the work by roughly four times and two times respectively, but that is reasoning, not a measurement.
+**And the AI.** `scripts/bench-ai.sh` runs the same `NpcManager` against a synthetic height field in a quiet node process: **0.015 ms per tick**, 0.076 ms per frame for eight NPCs, 0.261 ms for thirty-two. The in-page 1.23 ms was contention, exactly like the ocean's 5.3 ms. Both of the numbers that failed their own gate now pass, and neither passed because the code got faster — they passed because they were finally measured somewhere the measurement could be trusted.
 
 ---
 

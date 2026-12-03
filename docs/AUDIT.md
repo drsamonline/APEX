@@ -64,7 +64,7 @@ A read-through after the game grew: every number in the README against the build
 
 **Re-measured after the pass:** boot 1.7 s · draws 32–34 · triangles 59.5 K · 11 chunks resident · 405 trees + 225 rocks · jitter 0.0 mm · 8 NPCs · 48 bodies active · sky 0.15 ms · weather 0.06 ms · water 5.28 ms per update · AI 1.26 ms · particles 0.01 ms · powers 0.05 ms.
 
-Two of those were over the 1 ms per-effect gate on this machine — water and AI. Water has since been benchmarked in isolation (`scripts/bench-ocean.sh`) at **0.28 ms**; the 5.3 ms was contention. AI has no isolated benchmark yet and stays open.
+Two of those were over the 1 ms per-effect gate on this machine — water and AI. Water has since been benchmarked in isolation (`scripts/bench-ocean.sh`) at **0.28 ms**; the 5.3 ms was contention. AI now has one (`scripts/bench-ai.sh`): **0.076 ms per frame** for eight NPCs, 0.261 ms for thirty-two. Both effects pass their gate once measured properly.
 
 ## Open items this audit did not close
 

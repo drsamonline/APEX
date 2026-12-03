@@ -320,6 +320,18 @@ The cost is one extra render pass over the casters, and it buys the depth cue th
 | Occlusion | behind terrain is duller | `occludeTest` casts through the query world | **pass** |
 | Cost | — | one raycast per positional sound, not per frame | **pass** |
 
+## AI, measured in isolation
+
+`bash scripts/bench-ai.sh [count]` runs the same `NpcManager` against a synthetic height field in a quiet node process — no browser, no rasteriser, no frame loop.
+
+| Crowd | per tick (p50) | per frame at 5 sim steps |
+| ---: | ---: | ---: |
+| 8 | 0.015 ms | **0.076 ms** |
+| 16 | 0.031 ms | 0.157 ms |
+| 32 | 0.052 ms | 0.261 ms |
+
+The in-page figure of 1.23 ms was contention, exactly like the ocean's 5.3 ms. The real cost of eight NPCs deciding, steering and moving is **0.08 ms per frame** — an order of magnitude inside the 1 ms gate, and it scales linearly to 32.
+
 ## NPC navigation
 
 | Gate | Target | Measured | Status |
