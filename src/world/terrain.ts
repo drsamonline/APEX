@@ -25,6 +25,8 @@ export interface TerrainOptions {
   splitFactor: number
   /** Nothing beyond this distance is built. */
   viewDistance: number
+  /** Hard cap on resident chunks; each one is a draw call. Zero means no cap. */
+  maxChunks?: number
   /** Grid resolution per chunk edge. */
   chunkRes: number
   /** How far the apron hangs below the chunk edge, in metres. */
@@ -174,6 +176,16 @@ export class TerrainStreamer {
         wanted.set(this.key(node.x, node.z, node.size), near)
         this.touch(node, worldX, worldZ)
       }
+    }
+
+    // Cap the leaf count. Every chunk is a draw call, so an uncapped quadtree
+    // will happily exceed the preset's budget on a machine that streams fast:
+    // CI measured 53 against a low-preset budget of 50. Keep the nearest.
+    const cap = opts.maxChunks ?? 0
+    if (cap > 0 && wanted.size > cap) {
+      const keep = [...wanted.entries()].sort((a, b) => a[1] - b[1]).slice(0, cap)
+      wanted.clear()
+      for (const [key, dist] of keep) wanted.set(key, dist)
     }
 
     // Retire anything the traversal did not ask for.

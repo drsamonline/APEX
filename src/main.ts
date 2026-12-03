@@ -98,6 +98,9 @@ async function main(): Promise<void> {
   const terrainSource = await loadTerrainSource()
   const terrainMaterial = await createTerrainMaterial(bundle.nodeBased)
   const streamer = new TerrainStreamer(terrainSource, terrainMaterial.material, {
+    // Reserve ~18 draw calls for everything that is not terrain: props, NPCs,
+    // the player, the sea, the marker, the sky and the shadow pass.
+    maxChunks: Math.max(12, profile.drawCallBudget - 18),
     seed: SEED,
     viewDistance: profile.terrainViewDistance,
     chunkRes: profile.terrainChunkRes,
