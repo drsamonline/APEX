@@ -63,6 +63,48 @@ export class NpcManager {
     return Math.hypot(hx, hz) / (2 * d)
   }
 
+  /**
+   * Pick a heading: seven candidate directions, walkable ones scored by how
+   * much closer they get to the player, minus a penalty for deviating from the
+   * desired direction. Cheap, stateless, and it turns a stuck crowd into one
+   * that flows around water.
+   */
+  private steer(npc: Npc, playerX: number, playerZ: number, speed: number, index: number): number {
+    const desired =
+      npc.state === NPC_STATE.FLEE
+        ? Math.atan2(npc.x - playerX, npc.z - playerZ)
+        : Math.atan2(playerX - npc.x, playerZ - npc.z)
+
+    // Wandering NPCs keep their own heading and only look for a way through.
+    const wanted = npc.state === NPC_STATE.PATROL ? npc.heading : desired
+
+    const probe = 3.5 + speed * 0.7
+    const offsets = [0, 0.4, -0.4, 0.9, -0.9, 1.5, -1.5]
+    let best = wanted
+    let bestScore = -Infinity
+
+    for (const offset of offsets) {
+      const heading = wanted + offset
+      const x = npc.x + Math.sin(heading) * probe
+      const z = npc.z + Math.cos(heading) * probe
+      if (!this.walkable(x, z)) continue
+
+      const closeness = -Math.hypot(playerX - x, playerZ - z)
+      const score = closeness - Math.abs(offset) * 2.5
+      if (score > bestScore) {
+        bestScore = score
+        best = heading
+      }
+    }
+
+    if (bestScore === -Infinity) {
+      // Boxed in on every side: turn, alternating so a crowd does not all pivot
+      // the same way and pile into one corner.
+      return npc.heading + (index % 2 === 0 ? 1 : -1) * 0.12
+    }
+    return best
+  }
+
   /** Can a person stand here? */
   private walkable(x: number, z: number): boolean {
     if (this.groundY(x, z) < SHORE) return false
@@ -228,26 +270,21 @@ export class NpcManager {
       while (delta < -Math.PI) delta += Math.PI * 2
       npc.heading += delta * Math.min(1, dt * 4)
 
-      // --- terrain-aware movement -------------------------------------
-      // People do not walk into the sea or up a cliff. The candidate position
-      // is tested before it is taken; if it fails, the NPC turns away and tries
-      // again rather than sliding along an invisible wall.
+      // --- context steering -------------------------------------------
+      // Heading straight at the player and turning away when blocked is how a
+      // crowd walks into a wall of terrain and stays there. Instead: look a few
+      // metres ahead in seven directions, keep the walkable ones, and pick the
+      // one that closes the distance with the least deviation from what the NPC
+      // wanted to do. It is not a navmesh, but it routes around a lake.
+      npc.heading = this.steer(npc, player.x, player.z, speed, i)
+
       const stepX = Math.sin(npc.heading) * speed * dt + npc.vx * dt
       const stepZ = Math.cos(npc.heading) * speed * dt + npc.vz * dt
-      const tryX = npc.x + stepX
-      const tryZ = npc.z + stepZ
-
-      if (this.walkable(tryX, tryZ)) {
-        npc.x = tryX
-        npc.z = tryZ
-      } else if (this.walkable(npc.x + stepX, npc.z)) {
+      if (this.walkable(npc.x + stepX, npc.z + stepZ)) {
         npc.x += stepX
-      } else if (this.walkable(npc.x, npc.z + stepZ)) {
         npc.z += stepZ
       } else {
-        // Blocked on every axis: turn away and lose the step. Alternating the
-        // turn keeps a crowd from all pivoting the same way into a corner.
-        npc.heading += (i % 2 === 0 ? 1 : -1) * dt * 2.4
+        // Still blocked at arm's length: give up the step rather than sliding.
         npc.vx *= 0.5
         npc.vz *= 0.5
       }
@@ -334,6 +371,14 @@ export class NpcManager {
   /** Distance from the crowd's centre to a point. */
   distanceFromCentre(x: number, z: number): number {
     return Math.hypot(x - this.centre.x, z - this.centre.z)
+  }
+
+  /** Positions and the crowd centre, for the debug surface. */
+  snapshot(): { centre: { x: number; z: number }; npcs: Array<{ x: number; z: number; y: number }> } {
+    return {
+      centre: { x: this.centre.x, z: this.centre.z },
+      npcs: this.npcs.map((n) => ({ x: Math.round(n.x), z: Math.round(n.z), y: +n.y.toFixed(1) }))
+    }
   }
 
   get count(): number {

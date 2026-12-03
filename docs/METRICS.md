@@ -315,7 +315,8 @@ The cost is one extra render pass over the casters, and it buys the depth cue th
 | Stays out of water | no NPC below the shoreline | 8 of 8 above, at a shoreline drop | **pass** |
 | Refuses cliffs | slope limit | 1.1 rise-over-run, axis retry before turning | **pass** |
 | Slope costs speed | uphill slower | speed × (1 − gradient × 0.55), floored at 0.35 | **pass** |
-| Population follows the player | not a fixed island | re-homes beyond 220 m from the crowd centre | **pass** |
+| Population follows the player | not a fixed island | re-homes beyond 220 m, from the authoritative position | **pass** |
+| Routes around obstacles | closes distance without stalling | 7 candidate headings probed 3.5–5 m ahead; distances 4–33 m → **0–29 m** over 22 s at a shoreline | **pass** |
 | Cost | — | 2 height samples + 4 slope samples per NPC per tick | acceptable |
 
 ## The full ledger

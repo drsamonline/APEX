@@ -4,6 +4,16 @@ A running record of what was built, what was measured, and what was learned. New
 
 ---
 
+## 2026-12-03 — Steering
+
+**Built.** Context steering replaces the axis-retry: seven candidate headings probed 3.5–5 m ahead, walkable ones scored by how much closer they get to the player minus a penalty for deviating from the desired direction. A crowd now flows around water instead of stalling at the edge of it.
+
+**Found while testing.** The crowd re-homed from the *rendered* position, which lerps across the map during a teleport — so a jump put the population a hundred metres off the destination. It re-homes from the authoritative physics position now.
+
+**Measured.** Player dropped at a shoreline, crowd re-homed 4–33 m out, one shockwave to alert them, 22 seconds: distances closed to **0–29 m**, seven of eight alerted, **zero** below the waterline.
+
+---
+
 ## 2026-12-03 — The crowd uses the terrain
 
 **Built.**
@@ -201,6 +211,16 @@ The convention is now written down in DECISIONS D15: the figure faces -Z, the ca
 **Measured.** Lead 0.72 m at 60 ms · residual 2.5 × 10⁻⁷ m mean, 4.8 × 10⁻⁷ m max over 10 snapshots and 65 inputs.
 
 **Not built.** A hosted shard and delta world sync. The transport is an interface with one implementation; a WebSocket is one more class.
+
+---
+
+## 2026-12-03 — Steering
+
+**Built.** Context steering replaces the axis-retry: seven candidate headings probed 3.5–5 m ahead, walkable ones scored by how much closer they get to the player minus a penalty for deviating from the desired direction. A crowd now flows around water instead of stalling at the edge of it.
+
+**Found while testing.** The crowd re-homed from the *rendered* position, which lerps across the map during a teleport — so a jump put the population a hundred metres off the destination. It re-homes from the authoritative physics position now.
+
+**Measured.** Player dropped at a shoreline, crowd re-homed 4–33 m out, one shockwave to alert them, 22 seconds: distances closed to **0–29 m**, seven of eight alerted, **zero** below the waterline.
 
 ---
 

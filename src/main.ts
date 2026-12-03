@@ -474,8 +474,13 @@ async function main(): Promise<void> {
     })
     // Keep people near the player. A fixed population around the spawn leaves
     // an empty world three kilometres out.
-    if (npcs.distanceFromCentre(px + originX, pz + originZ) > 220) {
-      npcs.relocate(px + originX, pz + originZ)
+    // Re-home from the *authoritative* position, not the rendered one: during a
+    // teleport the render position lerps across the map, and re-homing mid-lerp
+    // strands the crowd a hundred metres off the destination.
+    const worldPx = physics.ready ? physics.state.x + originX : px + originX
+    const worldPz = physics.ready ? physics.state.z + originZ : pz + originZ
+    if (npcs.distanceFromCentre(worldPx, worldPz) > 220) {
+      npcs.relocate(worldPx, worldPz)
     }
 
     // Point the beacon at the active objective, in world coordinates.
@@ -715,6 +720,7 @@ async function main(): Promise<void> {
       standing: npcs.standing,
       knockedOut: npcs.knockedOut,
       states: npcs.npcs.map((n) => n.state),
+      snapshot: npcs.snapshot(),
       director: { tension: director.tension, spawnRate: director.spawnRate }
     }),
     setTime: (t: number) => {

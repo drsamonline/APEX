@@ -73,6 +73,7 @@ declare global {
         standing: number
         knockedOut: number
         states: number[]
+        snapshot: { centre: { x: number; z: number }; npcs: Array<{ x: number; z: number; y: number }> }
         director: { tension: number; spawnRate: number }
       }
       setTime: (t: number) => string | null
