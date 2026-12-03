@@ -66,6 +66,12 @@ A read-through after the game grew: every number in the README against the build
 
 Two of those were over the 1 ms per-effect gate on this machine — water and AI. Water has since been benchmarked in isolation (`scripts/bench-ocean.sh`) at **0.28 ms**; the 5.3 ms was contention. AI now has one (`scripts/bench-ai.sh`): **0.076 ms per frame** for eight NPCs, 0.261 ms for thirty-two. Both effects pass their gate once measured properly.
 
+## Found by looking, not by testing
+
+| Item | Detail |
+| :--- | :--- |
+| The objective beam was a solid column | The fade shader assumed a 0..1 local Y; a THREE cylinder runs −H/2..+H/2, so the gradient never reached zero. Present, visible, tested for, and wrong. |
+
 ## Known drift this audit cannot fix
 
 | Item | Detail |

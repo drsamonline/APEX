@@ -110,8 +110,11 @@ async function buildBeamMaterial(): Promise<THREE.Material> {
   material.side = THREE.DoubleSide
   material.blending = THREE.AdditiveBlending
 
-  // Local Y runs 0..BEAM_HEIGHT on the cylinder, so the gradient is local.
-  const y = T.positionGeometry.y
+  // A THREE cylinder is centred on its own origin: local Y runs
+  // -BEAM_HEIGHT/2 .. +BEAM_HEIGHT/2, not 0..BEAM_HEIGHT. Dividing that range
+  // straight through gave -0.5..0.5, so smoothstep never reached 1 and the beam
+  // was still half-bright at the top — a solid white column instead of a fade.
+  const y = T.positionGeometry.y.add(BEAM_HEIGHT * 0.5)
   const fade = T.float(1).sub(T.smoothstep(0.0, 1.0, y.div(BEAM_HEIGHT)))
   const colour = T.vec3(0.34, 0.88, 0.78)
 
