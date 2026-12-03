@@ -19,7 +19,7 @@ Terrain generated in Rust · physics in a worker · shaders written once in TSL 
 [![license](https://img.shields.io/badge/licence-MIT-57e0c8)](LICENSE)
 [![runtime deps](https://img.shields.io/badge/runtime%20deps-2-informational)](package.json)
 [![rust tests](https://img.shields.io/badge/rust%20tests-23%20passing-brightgreen)](crates)
-[![ts tests](https://img.shields.io/badge/ts%20tests-23%20passing-brightgreen)](tests)
+[![ts tests](https://img.shields.io/badge/ts%20tests-30%20passing-brightgreen)](tests)
 [![browser tests](https://img.shields.io/badge/browser%20tests-28%20passing-brightgreen)](scripts/test-browser.mjs)
 [![progression](https://img.shields.io/badge/progression-5%20passing-brightgreen)](scripts/test-progression.mjs)
 [![resilience](https://img.shields.io/badge/resilience-8%20passing-brightgreen)](scripts/test-resilience.mjs)

@@ -115,9 +115,19 @@ export class Sfx {
       if (this.ctx.state === 'suspended') void this.ctx.resume()
       return
     }
+    // No `window` (a worker, a test) and no AudioContext (a browser with audio
+    // blocked) both mean the same thing: run silent, never throw. Audio failing
+    // to start must not take the game with it.
+    if (typeof window === 'undefined') return
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
     if (!AC) return
-    this.ctx = new AC()
+    try {
+      this.ctx = new AC()
+    } catch (err) {
+      console.warn('[apex] audio unavailable, running silent', err)
+      this.ctx = null
+      return
+    }
     this.master = this.ctx.createGain()
     this.master.gain.value = this.muted ? 0 : this.volume
 

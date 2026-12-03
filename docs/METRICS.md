@@ -340,7 +340,7 @@ The cost is one extra render pass over the casters, and it buys the depth cue th
 | Suite | Count | Covers |
 | :--- | ---: | :--- |
 | Rust | 23 | simulation core, terrain, NPC brain, director, wire format |
-| TypeScript | 23 | FFT round trips, spectrum determinism and range, save coercion and v1 migration, mission triggers and restore, brain state transitions |
+| TypeScript | 30 | FFT round trips, spectrum determinism and range, save coercion and v1 migration, mission triggers and restore, brain state transitions, audio panning and bed table |
 | Browser | 28 | boot, renderer, core, terrain, chunks, scatter, crowd, capsule resting on terrain, parity, cast, blast, ability bar, reload persistence, day/night grading, mobile layout |
 | Progression | 5 | all five missions played through their real triggers to the ending card — **passing in CI** |
 | Resilience | 8 | storage that throws, WASM package missing, WebGL switched off |
