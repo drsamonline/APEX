@@ -154,9 +154,21 @@ try {
   // --- abilities ------------------------------------------------------------
   const cast = await page.evaluate(() => window.__APEX.cast(0))
   await new Promise((r) => setTimeout(r, 1200))
-  const afterCast = await page.evaluate(() => ({ particles: window.__APEX.particles().spawned, energy: window.__APEX.powers().energy }))
+  const afterCast = await page.evaluate(() => {
+    const pool = window.__APEX.particles()
+    return {
+      particles: pool.spawned,
+      capacity: pool.capacity,
+      drawn: window.__APEX.debug.scene.getObjectByName('particles')?.geometry?.attributes?.position?.count ?? 0,
+      energy: window.__APEX.powers().energy
+    }
+  })
   check('a cast spends energy', afterCast.energy < 100, `${Math.round(afterCast.energy)} / 100`)
   check('a cast spawns particles', afterCast.particles > 0, `${afterCast.particles}`)
+  // The pool is a GPU-side system: its ceiling can only be checked where it
+  // actually runs. A burst must not grow the buffer past capacity.
+  check('the particle buffer never exceeds the pool', afterCast.drawn <= afterCast.capacity,
+    `${afterCast.drawn} drawn, capacity ${afterCast.capacity}`)
   check('cast returns an ability', Boolean(cast.ability), cast.ability?.id ?? cast.reason ?? 'none')
 
   // --- crowd ----------------------------------------------------------------
