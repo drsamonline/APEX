@@ -53,7 +53,26 @@
       <div class="hud__bar"><i id="m-bar"></i></div>
     </div>
 
-    <div id="power-desc" class="power-desc"></div>
+    <section id="ending" class="ending" hidden>
+    <div class="ending__card">
+      <p class="ending__kicker">run complete</p>
+      <h2 class="ending__title">The square is yours</h2>
+      <p class="ending__lede">Four jobs, five powers, one very short temper.</p>
+      <dl class="ending__stats">
+        <div><dt>time</dt><dd id="e-time">—</dd></div>
+        <div><dt>experience</dt><dd id="e-xp">—</dd></div>
+        <div><dt>abilities</dt><dd id="e-powers">—</dd></div>
+        <div><dt>knocked out</dt><dd id="e-ko">—</dd></div>
+        <div><dt>distance</dt><dd id="e-dist">—</dd></div>
+      </dl>
+      <div class="ending__actions">
+        <button id="e-again" class="ending__btn" type="button">Run it again</button>
+        <button id="e-stay" class="ending__btn ending__btn--ghost" type="button">Stay in the world</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="power-desc" class="power-desc"></div>
   <div id="powers" class="powers" aria-label="abilities"></div>
 
   <div id="help" class="help">

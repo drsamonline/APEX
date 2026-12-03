@@ -4,6 +4,16 @@ A running record of what was built, what was measured, and what was learned. New
 
 ---
 
+## 2026-12-03 — An ending
+
+**Built.** When the fourth mission completes, the run ends on a card: time, experience, abilities earned, people knocked out, distance travelled, and two buttons — run it again, or stay in the world. Restarting clears the save and rebuilds the run; staying closes the card and leaves the world live.
+
+**Why.** The four missions ran out and nothing happened. A game that does not acknowledge its own end is a demo.
+
+**Measured.** Card renders with live stats (`0:11`, `1 / 5` abilities), "Stay in the world" closes it and the world keeps running, no page errors.
+
+---
+
 ## 2026-12-03 — The game explains itself
 
 **Built.** An ability bar: five slots, always on screen, showing what you hold, what is selected, what is on cooldown and what is still locked — with one line of plain description above it. Each ability carries a `description` written in the player's words rather than the system's, and a `short` name that fits a 78 px slot.
@@ -268,6 +278,16 @@ The convention is now written down in DECISIONS D15: the figure faces -Z, the ca
 **Measured.** Lead 0.72 m at 60 ms · residual 2.5 × 10⁻⁷ m mean, 4.8 × 10⁻⁷ m max over 10 snapshots and 65 inputs.
 
 **Not built.** A hosted shard and delta world sync. The transport is an interface with one implementation; a WebSocket is one more class.
+
+---
+
+## 2026-12-03 — An ending
+
+**Built.** When the fourth mission completes, the run ends on a card: time, experience, abilities earned, people knocked out, distance travelled, and two buttons — run it again, or stay in the world. Restarting clears the save and rebuilds the run; staying closes the card and leaves the world live.
+
+**Why.** The four missions ran out and nothing happened. A game that does not acknowledge its own end is a demo.
+
+**Measured.** Card renders with live stats (`0:11`, `1 / 5` abilities), "Stay in the world" closes it and the world keeps running, no page errors.
 
 ---
 

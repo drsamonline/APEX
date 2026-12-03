@@ -79,6 +79,8 @@ declare global {
         director: { tension: number; spawnRate: number }
       }
       save: () => boolean
+      endingVisible: () => boolean
+      showEnding: () => boolean
       restart: () => boolean
       hudVisible: () => boolean
       setTime: (t: number) => string | null

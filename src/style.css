@@ -324,3 +324,68 @@ body.hud-collapsed .strip { display: flex; }
   .slot { width: 58px; font-size: 9px; }
   .power-desc { bottom: 194px; font-size: 10px; max-width: 92vw; white-space: normal; text-align: center; }
 }
+
+/* End of run. Sits over the world rather than replacing it — you can stay. */
+.ending {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(ellipse at center, rgba(6, 12, 16, 0.72), rgba(4, 8, 11, 0.94));
+  backdrop-filter: blur(3px);
+}
+.ending[hidden] { display: none; }
+.ending__card {
+  width: min(460px, 100%);
+  padding: 26px 26px 22px;
+  border: 1px solid rgba(87, 224, 200, 0.28);
+  border-radius: 10px;
+  background: rgba(8, 14, 19, 0.92);
+  color: var(--ink, #cfe3ef);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+.ending__kicker {
+  margin: 0 0 6px;
+  color: var(--accent, #57e0c8);
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+.ending__title {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.ending__lede { margin: 0 0 18px; color: var(--dim, #7d95a5); font-size: 12px; }
+.ending__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: 12px;
+  margin: 0 0 20px;
+  padding: 14px 0;
+  border-top: 1px solid rgba(120, 160, 180, 0.16);
+  border-bottom: 1px solid rgba(120, 160, 180, 0.16);
+}
+.ending__stats dt {
+  margin: 0 0 3px;
+  color: var(--dim, #7d95a5);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.ending__stats dd { margin: 0; font-size: 16px; }
+.ending__actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.ending__btn {
+  padding: 9px 16px;
+  border: 1px solid var(--accent, #57e0c8);
+  border-radius: 6px;
+  background: rgba(87, 224, 200, 0.12);
+  color: var(--accent, #57e0c8);
+  font: 500 12px/1 'JetBrains Mono', ui-monospace, monospace;
+  cursor: pointer;
+}
+.ending__btn:hover { background: rgba(87, 224, 200, 0.2); }
+.ending__btn--ghost { border-color: rgba(120, 160, 180, 0.3); background: none; color: var(--dim, #7d95a5); }

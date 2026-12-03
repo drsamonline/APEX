@@ -27,7 +27,7 @@ Terrain generated in Rust · physics in a worker · shaders written once in TSL 
 
 <p align="center"><em>Golden hour, and the same clearing at night — one 0..1 clock drives both.</em></p>
 
-<img src="docs/assets/night.png" alt="APEX at night" width="24%" /> <img src="docs/assets/storm.png" alt="APEX in a storm" width="24%" /> <img src="docs/assets/mobile.png" alt="APEX on a phone" width="24%" /> <img src="docs/assets/landing.png" alt="APEX landing page" width="24%" />
+<img src="docs/assets/ending.png" alt="APEX end of run" width="24%" /> <img src="docs/assets/night.png" alt="APEX at night" width="24%" /> <img src="docs/assets/storm.png" alt="APEX in a storm" width="24%" /> <img src="docs/assets/mobile.png" alt="APEX on a phone" width="24%" />
 
 ---
 
@@ -47,6 +47,7 @@ Terrain generated in Rust · physics in a worker · shaders written once in TSL 
 | **A character, not a capsule** | A figure built from primitives at boot with a seven-state animation machine, coyote time, jump buffering and a lean into the run. Five draw calls, no model, no texture. |
 | **Netcode that can be measured** | Prediction, rewind and replay against a second core. The replay lands within 2.5 × 10⁻⁷ m of the prediction, which is what proves the simulation is actually reproducible. |
 | **Netcode that can be measured** | Prediction, rewind and replay against a second core. The replay lands within 2.5 × 10⁻⁷ m of the prediction, which is what proves the simulation is actually reproducible. |
+| **An ending** | Four missions, then a card: time, experience, abilities earned, people knocked out, distance travelled — and the choice to run it again or stay in the world. |
 | **A game that explains itself** | An ability bar with five slots — held, selected, on cooldown, or locked — and one line of plain description above it. Written in the player's words, not the system's. |
 | **A run that survives a reload** | Versioned, coercing, self-healing save: position, progress, abilities, time of day, weather and health. A v1 save loads as a fresh run rather than throwing. |
 | **A marker in the world** | The active objective has a beacon: a column of light with a turning ring, additive and depth-write-free so it reads through foliage, fading as you arrive. The HUD carries the distance; the world carries the place. |

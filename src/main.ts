@@ -339,6 +339,40 @@ async function main(): Promise<void> {
   }
   syncStrip()
 
+  // --- end of run ----------------------------------------------------------
+  const endingEl = document.getElementById('ending') as HTMLElement | null
+  let endingShown = false
+  const runStarted = performance.now()
+
+  const showEnding = (): void => {
+    if (!endingEl || endingShown) return
+    endingShown = true
+
+    const seconds = Math.round((performance.now() - runStarted) / 1000)
+    const minutes = Math.floor(seconds / 60)
+    const set = (id: string, value: string): void => {
+      const el = document.getElementById(id)
+      if (el) el.textContent = value
+    }
+    set('e-time', `${minutes}:${String(seconds % 60).padStart(2, '0')}`)
+    set('e-xp', String(missions.state.xp))
+    set('e-powers', `${powers.abilities.length - powers.lockedIds.length} / ${powers.abilities.length}`)
+    set('e-ko', String(npcs.knockedOut))
+    set('e-dist', `${Math.round(save.stats.distance)} m`)
+
+    endingEl.hidden = false
+    sfx.play('spawn')
+  }
+
+  document.getElementById('e-again')?.addEventListener('click', () => {
+    if (endingEl) endingEl.hidden = true
+    endingShown = false
+    restart()
+  })
+  document.getElementById('e-stay')?.addEventListener('click', () => {
+    if (endingEl) endingEl.hidden = true
+  })
+
   const applySave = (loaded: typeof save): void => {
     missions.restore(loaded.progress)
     powers.restore(loaded.progress.unlocked)
@@ -372,6 +406,8 @@ async function main(): Promise<void> {
     SaveSystem.clear()
     save = emptySave(SEED, spawn)
     applySave(save)
+    endingShown = false
+    if (endingEl) endingEl.hidden = true
     playerHp = 100
     knockedOut = false
     invulnerable = 0
@@ -604,6 +640,9 @@ async function main(): Promise<void> {
     if (sinceDamage > 4 && playerHp < 100) {
       playerHp = Math.min(100, playerHp + 9 * dt)
     }
+
+    // The last mission finishing is the end of the run.
+    if (!missions.state.active && missions.state.completed.length > 0) showEnding()
 
     missions.update({
       player: { x: px + originX, y: sceneBundle.player.position.y, z: pz + originZ },
@@ -902,6 +941,11 @@ async function main(): Promise<void> {
       snapshot: npcs.snapshot(),
       director: { tension: director.tension, spawnRate: director.spawnRate }
     }),
+    endingVisible: () => endingShown,
+    showEnding: () => {
+      showEnding()
+      return endingShown
+    },
     save: () => {
       captureSave()
       return SaveSystem.write(save)
