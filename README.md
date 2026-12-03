@@ -47,6 +47,7 @@ Terrain generated in Rust · physics in a worker · shaders written once in TSL 
 | **A character, not a capsule** | A figure built from primitives at boot with a seven-state animation machine, coyote time, jump buffering and a lean into the run. Five draw calls, no model, no texture. |
 | **Netcode that can be measured** | Prediction, rewind and replay against a second core. The replay lands within 2.5 × 10⁻⁷ m of the prediction, which is what proves the simulation is actually reproducible. |
 | **Netcode that can be measured** | Prediction, rewind and replay against a second core. The replay lands within 2.5 × 10⁻⁷ m of the prediction, which is what proves the simulation is actually reproducible. |
+| **A game that explains itself** | An ability bar with five slots — held, selected, on cooldown, or locked — and one line of plain description above it. Written in the player's words, not the system's. |
 | **A run that survives a reload** | Versioned, coercing, self-healing save: position, progress, abilities, time of day, weather and health. A v1 save loads as a fresh run rather than throwing. |
 | **A marker in the world** | The active objective has a beacon: a column of light with a turning ring, additive and depth-write-free so it reads through foliage, fading as you arrive. The HUD carries the distance; the world carries the place. |
 | **Powers are earned** | You start with Kinetic Blast and one unlocked slot. Each mission unlocks one power, the HUD carries the distance to the marker, and a locked ability cannot be selected or cast. |

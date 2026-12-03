@@ -260,6 +260,32 @@ async function main(): Promise<void> {
   const sfx = new Sfx()
   const audio = new AudioDirector(sfx)
   const powers = new PowerRuntime(particles, physics, sfx, profile.particlesPerCast)
+
+  // --- ability bar ---------------------------------------------------------
+  // Five slots, always on screen: what you have, what is selected, what is on
+  // cooldown, and what is still locked. The game should not need a manual.
+  const powerBar = document.getElementById('powers')
+  const powerDesc = document.getElementById('power-desc')
+  const slots: Array<{ root: HTMLElement; cooldown: HTMLElement; name: HTMLElement }> = []
+  if (powerBar) {
+    for (let i = 0; i < powers.abilities.length; i++) {
+      const ability = powers.abilities[i]
+      const root = document.createElement('div')
+      root.className = 'slot'
+      const key = document.createElement('span')
+      key.className = 'slot__key'
+      key.textContent = String(i + 1)
+      const name = document.createElement('span')
+      name.className = 'slot__name'
+      name.textContent = ability.short
+      root.title = ability.description
+      const cooldown = document.createElement('span')
+      cooldown.className = 'slot__cd'
+      root.append(key, name, cooldown)
+      powerBar.append(root)
+      slots.push({ root, cooldown, name })
+    }
+  }
   // Sound behind terrain is duller, not just quieter. The query world already
   // answers line-of-sight for the camera, so it answers it for the mix too.
   sfx.occludeTest = (x: number, z: number) => {
@@ -664,6 +690,24 @@ async function main(): Promise<void> {
     const sortedDeltas = Array.from(frameDeltas.subarray(0, frameDeltaCount)).sort((a, b) => a - b)
     fps = 1000 / sortedDeltas[Math.floor(sortedDeltas.length / 2)]
 
+    // Ability bar: selection, locks, cooldowns, and one line of explanation.
+    for (let i = 0; i < slots.length; i++) {
+      const ability = powers.abilities[i]
+      const slot = slots[i]
+      const locked = powers.isLocked(ability.id)
+      slot.root.classList.toggle('is-locked', locked)
+      slot.root.classList.toggle('is-selected', !locked && powers.state.selected === i)
+      const remaining = powers.state.cooldowns[ability.id] ?? 0
+      const total = ability.cooldownMs / 1000
+      slot.cooldown.style.width = total > 0 ? `${Math.min(100, (remaining / total) * 100)}%` : '0%'
+    }
+    if (powerDesc) {
+      const current = powers.abilities[powers.state.selected]
+      powerDesc.textContent = current
+        ? `${current.name} — ${current.description}`
+        : 'no ability selected'
+    }
+
     // The strip duplicates the three things a player needs when the panel is
     // folded away: health, where to go, and what is in hand.
     if (!hudVisible) {
@@ -680,7 +724,7 @@ async function main(): Promise<void> {
           ? `${o.title}${o.distance !== null ? ` ${Math.round(o.distance)} m` : ''}`
           : 'complete'
       }
-      if (powEl) powEl.textContent = powers.abilities[powers.state.selected]?.name ?? '—'
+      if (powEl) powEl.textContent = powers.abilities[powers.state.selected]?.short ?? '—'
     }
 
     profiler.update(

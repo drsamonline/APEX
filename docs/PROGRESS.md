@@ -4,6 +4,18 @@ A running record of what was built, what was measured, and what was learned. New
 
 ---
 
+## 2026-12-03 — The game explains itself
+
+**Built.** An ability bar: five slots, always on screen, showing what you hold, what is selected, what is on cooldown and what is still locked — with one line of plain description above it. Each ability carries a `description` written in the player's words rather than the system's, and a `short` name that fits a 78 px slot.
+
+**Why.** Five abilities, one HUD row and no explanation. The first thing a new player asks is "what does this do", and the game had no answer.
+
+**Found.** Two layout faults in the first pass: the bar sat on top of the help line, and `Kinetic Blast` truncated to `Kinetic B…` in every slot. Names are shortened, the bar lifted, and the truncated "· locked" suffix replaced with a dashed border that reads at a glance.
+
+**Measured.** At boot: slot 1 `Blast` selected, four slots dashed and dimmed, description reading *"Kinetic Blast — A tight cone of force. Shoves crates and staggers people."* No page errors.
+
+---
+
 ## 2026-12-03 — Progress survives a reload
 
 **Built.** The save schema goes to v2 and carries what actually matters: finished missions, experience, abilities earned, time of day, weather and health. On boot the run is replayed — missions restored to the right index, abilities re-granted, the clock set to where it was. A v1 save loads as a fresh run, which is the honest reading of "this save predates progress".
@@ -256,6 +268,18 @@ The convention is now written down in DECISIONS D15: the figure faces -Z, the ca
 **Measured.** Lead 0.72 m at 60 ms · residual 2.5 × 10⁻⁷ m mean, 4.8 × 10⁻⁷ m max over 10 snapshots and 65 inputs.
 
 **Not built.** A hosted shard and delta world sync. The transport is an interface with one implementation; a WebSocket is one more class.
+
+---
+
+## 2026-12-03 — The game explains itself
+
+**Built.** An ability bar: five slots, always on screen, showing what you hold, what is selected, what is on cooldown and what is still locked — with one line of plain description above it. Each ability carries a `description` written in the player's words rather than the system's, and a `short` name that fits a 78 px slot.
+
+**Why.** Five abilities, one HUD row and no explanation. The first thing a new player asks is "what does this do", and the game had no answer.
+
+**Found.** Two layout faults in the first pass: the bar sat on top of the help line, and `Kinetic Blast` truncated to `Kinetic B…` in every slot. Names are shortened, the bar lifted, and the truncated "· locked" suffix replaced with a dashed border that reads at a glance.
+
+**Measured.** At boot: slot 1 `Blast` selected, four slots dashed and dimmed, description reading *"Kinetic Blast — A tight cone of force. Shoves crates and staggers people."* No page errors.
 
 ---
 

@@ -28,6 +28,10 @@ export interface AbilityVisual {
 export interface Ability {
   id: string
   name: string
+  /** One line, in the player's words, not the system's. */
+  description: string
+  /** Fits in a 78 px slot. */
+  short: string
   cooldownMs: number
   energyCost: number
   castTimeMs: number
@@ -43,6 +47,8 @@ export const ABILITIES: Ability[] = [
   {
     id: 'kinetic-blast',
     name: 'Kinetic Blast',
+    short: 'Blast',
+    description: 'A tight cone of force. Shoves crates and staggers people.',
     cooldownMs: 900,
     energyCost: 12,
     castTimeMs: 120,
@@ -54,6 +60,8 @@ export const ABILITIES: Ability[] = [
   {
     id: 'cryo-field',
     name: 'Cryo Field',
+    short: 'Cryo',
+    description: 'Frosts the ground around you and slows anything standing in it.',
     cooldownMs: 4500,
     energyCost: 30,
     castTimeMs: 300,
@@ -65,6 +73,8 @@ export const ABILITIES: Ability[] = [
   {
     id: 'shockwave',
     name: 'Shockwave',
+    short: 'Shock',
+    description: 'A ring of pressure. Throws everything in radius outward.',
     cooldownMs: 6000,
     energyCost: 40,
     castTimeMs: 420,
@@ -76,6 +86,8 @@ export const ABILITIES: Ability[] = [
   {
     id: 'telekinesis',
     name: 'Telekinesis',
+    short: 'Tele',
+    description: 'Pulls a single target towards you and holds it there.',
     cooldownMs: 400,
     energyCost: 6,
     castTimeMs: 0,
@@ -87,6 +99,8 @@ export const ABILITIES: Ability[] = [
   {
     id: 'flight-burst',
     name: 'Flight Burst',
+    short: 'Burst',
+    description: 'A downward blast that launches you — usable in the air.',
     cooldownMs: 2500,
     energyCost: 18,
     castTimeMs: 60,
