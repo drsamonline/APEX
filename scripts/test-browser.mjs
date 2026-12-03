@@ -27,6 +27,12 @@ const MIME = {
 
 const server = http.createServer((req, res) => {
   const url = decodeURIComponent((req.url ?? '/').split('?')[0])
+  // A browser asks for a favicon whether or not the page declares one. Answering
+  // with a 404 turns a browser habit into a test failure.
+  if (url === '/favicon.ico') {
+    res.writeHead(204).end()
+    return
+  }
   let file = path.join(ROOT, url === '/' ? 'index.html' : url)
   if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) {
     if (path.extname(url)) {
