@@ -136,11 +136,14 @@ function fail(message: string, detail?: string): void {
  * should cost the player that effect, not the whole game — and the failure
  * should be visible in the console rather than swallowed.
  */
+const degraded: string[] = []
+
 async function optional<T>(label: string, make: () => Promise<T> | T): Promise<T | null> {
   try {
     return await make()
   } catch (err) {
     console.warn(`[apex] ${label} unavailable, continuing without it.`, err)
+    degraded.push(`${label}: ${err instanceof Error ? err.message : String(err)}`)
     return null
   }
 }
@@ -213,7 +216,7 @@ async function main(): Promise<void> {
   )
   const sky = sceneBundle.scene.getObjectByName('sky') as THREE.Mesh | undefined
   const dayNight = sun && hemi && sky
-    ? new DayNight({ sun, hemi, scene: sceneBundle.scene, sky, renderer: bundle.renderer })
+    ? (await optional('day/night grade', () => new DayNight({ sun, hemi, scene: sceneBundle.scene, sky, renderer: bundle.renderer })))
     : null
 
   // Enough quads that a 50 m swell is resolved even on the low preset.
@@ -233,15 +236,18 @@ async function main(): Promise<void> {
   // Vegetation and rock scatter. InstancedMesh2 gives per-instance culling, so
   // the cost is the visible subset rather than the whole ring.
   const scatterCount = profile.drawCallBudget >= 80 ? 1 : 0.45
-  const scatter = new Scatter(terrainSource, {
-    seed: SEED,
-    trees: Math.round(900 * scatterCount),
-    rocks: Math.round(500 * scatterCount),
-    // Inside the first ring of chunks: scatter beyond the streamed terrain
-    // floats in the air until the chunks arrive.
-    radius: Math.min(170, profile.terrainViewDistance * 0.28)
+  const scatter = await optional('scatter', () => {
+    const s = new Scatter(terrainSource, {
+      seed: SEED,
+      trees: Math.round(900 * scatterCount),
+      rocks: Math.round(500 * scatterCount),
+      // Inside the first ring of chunks: scatter beyond the streamed terrain
+      // floats in the air until the chunks arrive.
+      radius: Math.min(170, profile.terrainViewDistance * 0.28)
+    })
+    sceneBundle.scene.add(s.group)
+    return s
   })
-  sceneBundle.scene.add(scatter.group)
 
   const npcCount = profile.drawCallBudget >= 80 ? 16 : 8
   const npcs = new NpcManager(npcCount, groundY, spawn)
@@ -330,14 +336,14 @@ async function main(): Promise<void> {
     })
   }
 
-  const weather = new Weather(sceneBundle.scene, particles, groundY, {
+  const weather = (await optional('weather', () => new Weather(sceneBundle.scene, particles, groundY, {
     sun: sceneBundle.sun,
     hemi: sceneBundle.scene.children.find(
       (o): o is THREE.HemisphereLight => o instanceof THREE.HemisphereLight
     ) ?? new THREE.HemisphereLight(),
     renderer: bundle.renderer,
     sky: sceneBundle.scene.getObjectByName('sky') as THREE.Mesh | undefined
-  })
+  })))
 
   progress(0.9, 'warming up')
   const rig = new CameraRig(canvas.clientWidth / Math.max(1, canvas.clientHeight))
@@ -485,7 +491,7 @@ async function main(): Promise<void> {
     powers.restore(loaded.progress.unlocked)
     playerHp = loaded.health
     if (dayNight) dayNight.time = loaded.sky.time
-    weather.set(loaded.sky.weather as WeatherKind)
+    weather?.set(loaded.sky.weather as WeatherKind)
     audio.setWeather(loaded.sky.weather)
   }
 
@@ -503,7 +509,7 @@ async function main(): Promise<void> {
       xp: missions.state.xp,
       unlocked: [...missions.state.unlocked]
     }
-    save.sky = { time: dayNight ? dayNight.time : 0.34, weather: weather.kind }
+    save.sky = { time: dayNight ? dayNight.time : 0.34, weather: weather?.kind ?? 'clear' }
     save.health = playerHp
     save.stats.seconds += 1
     return save
@@ -535,7 +541,7 @@ async function main(): Promise<void> {
 
   const startAudio = (): void => {
     audio.start()
-    audio.setWeather(weather.kind)
+    audio.setWeather(weather?.kind ?? 'clear')
   }
   window.addEventListener('keydown', startAudio, { once: true })
   window.addEventListener('pointerdown', startAudio, { once: true })
@@ -615,9 +621,11 @@ async function main(): Promise<void> {
       toast(`quality: ${next} (reload to apply)`)
     }
     if (e.code === 'KeyN') {
-      const kind = weather.cycle()
-      audio.setWeather(kind)
-      console.info('[apex] weather →', kind)
+      const kind = weather?.cycle() ?? null
+      if (kind) {
+        audio.setWeather(kind)
+        console.info('[apex] weather →', kind)
+      }
     }
     if (e.code === 'KeyQ') powers.cycle(-1)
     if (e.code === 'KeyE') powers.cycle(1)
@@ -706,7 +714,7 @@ async function main(): Promise<void> {
 
     // --- terrain streaming (world coordinates) ---
     streamer.update(px + originX, pz + originZ)
-    scatter.update(px + originX, pz + originZ)
+    scatter?.update(px + originX, pz + originZ)
     query?.follow(px + originX, pz + originZ)
 
     sceneBundle.player.rotation.y = input.yaw
@@ -782,7 +790,7 @@ async function main(): Promise<void> {
     effects.measure('particles', () => particles?.update(dt))
     effects.measure('sky', () => dayNight?.update(dt))
     effects.measure('weather', () =>
-      weather.update(dt, { x: px, y: sceneBundle.player.position.y, z: pz })
+      weather?.update(dt, { x: px, y: sceneBundle.player.position.y, z: pz })
     )
     effects.measure('water', () => water?.update(dt, { x: px, z: pz }))
 
@@ -897,7 +905,7 @@ async function main(): Promise<void> {
         energy: powers.state.energy,
         maxEnergy: powers.state.maxEnergy,
         particles: particles?.spawned ?? 0,
-        phase: `${dayNight ? dayNight.moment : 'day'} · ${weather.kind}`,
+        phase: `${dayNight ? dayNight.moment : 'day'} · ${weather?.kind ?? 'clear'}`,
         objective: (() => {
           const o = missions.objective({ x: px + originX, z: pz + originZ })
           if (!o) return 'all missions complete'
@@ -911,7 +919,7 @@ async function main(): Promise<void> {
         health: playerHp,
         dodge: dodgeCooldown,
         tension: Math.round(tension * 100) / 100,
-        scatter: `${scatter.stats.trees}t ${scatter.stats.rocks}r`,
+        scatter: scatter ? `${scatter.stats.trees}t ${scatter.stats.rocks}r` : 'unavailable',
         water: water ? `${water.stats.lastMs.toFixed(1)} ms` : 'unavailable',
         net: net
           ? `res ${(net.stats.meanResidual * 100).toFixed(1)} cm · lead ${net.stats.meanLead.toFixed(2)} m`
@@ -1019,7 +1027,7 @@ async function main(): Promise<void> {
       writeQualityOverride(next as Quality)
       return { saved: next, profiles: Object.keys(PROFILES) }
     },
-    scatter: () => ({ ...scatter.stats }),
+    scatter: () => (scatter ? { ...scatter.stats } : { trees: 0, rocks: 0, builds: 0, buildMs: 0 }),
     marker: () => ({ visible: marker?.visible ?? false }),
     waterInfo: () => (water ? { ...water.stats } : { lastMs: 0, updates: 0, maxMs: 0, hz: 0 }),
     net: () => (net ? { ...net.stats } : null),
@@ -1054,6 +1062,7 @@ async function main(): Promise<void> {
     // test that depends on where a ray happened to land proves nothing.
     blastAt: (x: number, z: number, radius = 6, strength = 4000) =>
       npcs.applyBlast(x, window.__APEX?.physics().y ?? 0, z, radius, strength),
+    degraded: () => [...degraded],
     endingVisible: () => endingShown,
     showEnding: () => {
       showEnding()
@@ -1082,14 +1091,14 @@ async function main(): Promise<void> {
     atmosphere: () => ({
       timeOfDay: dayNight ? +dayNight.time.toFixed(3) : null,
       phase: dayNight ? dayNight.phase : null,
-      weather: weather.kind,
+      weather: weather?.kind ?? 'clear',
       post: post?.enabled ?? false,
       seaLevel: 0.15
     }),
     setWeather: (kind: string) => {
-      weather.set(kind as WeatherKind)
+      weather?.set(kind as WeatherKind)
       audio.setWeather(kind)
-      return weather.kind
+      return weather?.kind ?? 'clear'
     },
     cast: (index?: number) => {
       if (typeof index === 'number') powers.select(index)
