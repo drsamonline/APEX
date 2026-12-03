@@ -639,7 +639,14 @@ async function main(): Promise<void> {
     if (!missions.state.active && missions.state.completed.length > 0) showEnding()
 
     missions.update({
-      player: { x: px + originX, y: sceneBundle.player.position.y, z: pz + originZ },
+      // The physics position, not the rendered one: the render lerps, and a
+      // mission that asks "are you above 120 m" should not be answered by a
+      // number that is still catching up.
+      player: {
+        x: px + originX,
+        y: physics.ready ? physics.state.y : sceneBundle.player.position.y,
+        z: pz + originZ
+      },
       alerted: npcs.alerted,
       defeated: npcs.knockedOut,
       dt

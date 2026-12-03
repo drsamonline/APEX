@@ -75,10 +75,21 @@ try {
       await page.evaluate((o) => window.__APEX.teleport(o.x, o.z), state.objective)
       await new Promise((r) => setTimeout(r, 4000))
     } else if (state.title === 'Hold the Line') {
-      await new Promise((r) => setTimeout(r, 44000))
+      // Forty seconds of simulation time. `dt` is clamped to 0.1 s a frame, so
+      // a slow machine needs far more wall clock than forty seconds.
+      const deadline = Date.now() + 120000
+      while (Date.now() < deadline) {
+        const now = await page.evaluate(() => window.__APEX.missions().title)
+        if (now !== state.title) break
+        await new Promise((r) => setTimeout(r, 5000))
+      }
     } else if (state.title === 'Skyline') {
-      await page.evaluate(() => window.__APEX.teleport(0, 0, 200))
-      await new Promise((r) => setTimeout(r, 4000))
+      // Hold the altitude: the capsule falls the moment it is placed.
+      for (let i = 0; i < 6; i++) {
+        await page.evaluate(() => window.__APEX.teleport(0, 0, 220))
+        await new Promise((r) => setTimeout(r, 700))
+      }
+      await new Promise((r) => setTimeout(r, 2000))
     } else if (state.title === 'Clear the Square') {
       for (let i = 0; i < 3; i++) {
         await page.evaluate((n) => {
