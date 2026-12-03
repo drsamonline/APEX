@@ -2,6 +2,12 @@
 
 # APEX
 
+<!-- visual:start -->
+<p align="center">
+  <img src="assets/readme/card.svg" alt="APEX — A browser-based open-world superpower simulation built on Three.js (WebGPU + TSL), Rust/WASM and Rapier. Batch 1 of 7 is playable." width="100%">
+</p>
+<!-- visual:end -->
+
 **An open-world superpower simulation that streams out of a single seed.**
 
 Terrain generated in Rust · physics in a worker · shaders written once in TSL and compiled to WGSL *and* GLSL · no install, no account, no server.
@@ -139,7 +145,6 @@ crates/
 ## Documents
 
 **New here?** [State of the build](docs/STATE.md) is the one page that explains what this is, what it measures and what it does not.
-
 
 | Document | What it holds |
 | :--- | :--- |
