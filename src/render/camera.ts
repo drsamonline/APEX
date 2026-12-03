@@ -10,7 +10,7 @@ import type { QueryWorld } from '../physics/query-world'
  */
 export class CameraRig {
   readonly camera: THREE.PerspectiveCamera
-  distance = 6.8
+  distance = 8.6
   minDistance = 1.4
   private currentDistance = 6.8
   private shakeAmount = 0
@@ -22,6 +22,11 @@ export class CameraRig {
   constructor(aspect: number) {
     this.camera = new THREE.PerspectiveCamera(68, aspect, 0.1, 1200)
     this.camera.position.set(0, 6, 12)
+  }
+
+  /** Mouse wheel / pinch: pull the camera in or push it out. */
+  zoom(delta: number): void {
+    this.distance = Math.min(16, Math.max(3.5, this.distance + delta))
   }
 
   /** Kick the camera. Decays on its own; call it on a hit. */

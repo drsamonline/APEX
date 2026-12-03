@@ -62,6 +62,12 @@ export class PowerRuntime {
   /** Ability ids that are still locked. Kinetic Blast is always available. */
   private locked = new Set(ABILITIES.filter((a) => a.id !== 'kinetic-blast').map((a) => a.id))
 
+  /** Lock everything but the first ability again. */
+  resetLocks(): void {
+    this.locked = new Set(ABILITIES.filter((a) => a.id !== 'kinetic-blast').map((a) => a.id))
+    this.state.selected = 0
+  }
+
   unlock(id: string): boolean {
     return this.locked.delete(id)
   }

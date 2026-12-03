@@ -4,6 +4,21 @@ A running record of what was built, what was measured, and what was learned. New
 
 ---
 
+## 2026-12-03 — Comfort
+
+**Built.**
+
+- **Camera** sits further back (8.6 m, was 6.8) and zooms on the wheel, clamped 3.5–16 m.
+- **HUD folds.** `H` toggles the debug panel; it starts collapsed on narrow screens and coarse pointers. When it is folded, a one-line strip keeps the three things a player actually needs: health, where to go, and what is in hand.
+- **Restart** on `R`: clears the save, returns to the spawn point, resets missions and relocks the powers, re-homes the crowd. No reload.
+- Mobile HUD sizing: smaller type, narrower panel, wrapped help bar.
+
+**Found.** The strip rendered but never updated — the update block was inserted before a `profiler.update(` call that the file writes across two lines, so the match silently failed. It now updates from the frame.
+
+**Measured.** Desktop: HUD open, 30 draw calls. Mobile (390×760): HUD collapsed, strip reads `100 · First Contact 38 m · Kinetic Blast`, touch stick present. Restart returns missions to First Contact, XP 0, 1 power, 100 HP.
+
+---
+
 ## 2026-12-03 — Combat feel
 
 **Built.**
@@ -231,6 +246,21 @@ The convention is now written down in DECISIONS D15: the figure faces -Z, the ca
 **Measured.** Lead 0.72 m at 60 ms · residual 2.5 × 10⁻⁷ m mean, 4.8 × 10⁻⁷ m max over 10 snapshots and 65 inputs.
 
 **Not built.** A hosted shard and delta world sync. The transport is an interface with one implementation; a WebSocket is one more class.
+
+---
+
+## 2026-12-03 — Comfort
+
+**Built.**
+
+- **Camera** sits further back (8.6 m, was 6.8) and zooms on the wheel, clamped 3.5–16 m.
+- **HUD folds.** `H` toggles the debug panel; it starts collapsed on narrow screens and coarse pointers. When it is folded, a one-line strip keeps the three things a player actually needs: health, where to go, and what is in hand.
+- **Restart** on `R`: clears the save, returns to the spawn point, resets missions and relocks the powers, re-homes the crowd. No reload.
+- Mobile HUD sizing: smaller type, narrower panel, wrapped help bar.
+
+**Found.** The strip rendered but never updated — the update block was inserted before a `profiler.update(` call that the file writes across two lines, so the match silently failed. It now updates from the frame.
+
+**Measured.** Desktop: HUD open, 30 draw calls. Mobile (390×760): HUD collapsed, strip reads `100 · First Contact 38 m · Kinetic Blast`, touch stick present. Restart returns missions to First Contact, XP 0, 1 power, 100 HP.
 
 ---
 

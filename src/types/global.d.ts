@@ -78,6 +78,8 @@ declare global {
         snapshot: { centre: { x: number; z: number }; npcs: Array<{ x: number; z: number; y: number }> }
         director: { tension: number; spawnRate: number }
       }
+      restart: () => boolean
+      hudVisible: () => boolean
       setTime: (t: number) => string | null
       atmosphere: () => {
         timeOfDay: number | null

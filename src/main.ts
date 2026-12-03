@@ -286,6 +286,54 @@ async function main(): Promise<void> {
     }
     sfx.play('spawn')
   }
+  // --- comfort: zoom, HUD, restart -----------------------------------------
+  canvas.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault()
+      rig.zoom(Math.sign(e.deltaY) * 0.9)
+    },
+    { passive: false }
+  )
+
+  const hud = document.getElementById('hud')
+  // A debug panel is useful on a desktop and a nuisance on a phone: start it
+  // collapsed when the viewport is narrow or the pointer is coarse.
+  const compact = window.matchMedia('(max-width: 760px), (pointer: coarse)').matches
+  if (compact && hud) hud.classList.add('hud--collapsed')
+  let hudVisible = !compact
+  const syncStrip = (): void => {
+    document.body.classList.toggle('hud-collapsed', !hudVisible)
+  }
+  const toggleHud = (): void => {
+    hudVisible = !hudVisible
+    hud?.classList.toggle('hud--collapsed', !hudVisible)
+    syncStrip()
+    toast(hudVisible ? 'hud on' : 'hud off — H to restore')
+  }
+  syncStrip()
+
+  const restart = (): void => {
+    SaveSystem.clear()
+    save = emptySave(SEED, spawn)
+    playerHp = 100
+    knockedOut = false
+    invulnerable = 0
+    dodgeCooldown = 0
+    missions.reset()
+    powers.resetLocks()
+    npcs.relocate(spawn.x, spawn.z)
+    physics.teleport(spawn.x, spawn.z)
+    firstSync = true
+    toast('run restarted')
+    sfx.play('toggle')
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'KeyH') toggleHud()
+    if (e.code === 'KeyR' && !e.repeat) restart()
+  })
+
   const startAudio = (): void => {
     audio.start()
     audio.setWeather(weather.kind)
@@ -586,6 +634,25 @@ async function main(): Promise<void> {
     const sortedDeltas = Array.from(frameDeltas.subarray(0, frameDeltaCount)).sort((a, b) => a - b)
     fps = 1000 / sortedDeltas[Math.floor(sortedDeltas.length / 2)]
 
+    // The strip duplicates the three things a player needs when the panel is
+    // folded away: health, where to go, and what is in hand.
+    if (!hudVisible) {
+      const hpEl = document.getElementById('s-hp')
+      const objEl = document.getElementById('s-obj')
+      const powEl = document.getElementById('s-power')
+      if (hpEl) {
+        hpEl.textContent = String(Math.round(playerHp))
+        hpEl.classList.toggle('low', playerHp <= 30)
+      }
+      if (objEl) {
+        const o = missions.objective({ x: px + originX, z: pz + originZ })
+        objEl.textContent = o
+          ? `${o.title}${o.distance !== null ? ` ${Math.round(o.distance)} m` : ''}`
+          : 'complete'
+      }
+      if (powEl) powEl.textContent = powers.abilities[powers.state.selected]?.name ?? '—'
+    }
+
     profiler.update(
       {
         backend: bundle.backend,
@@ -761,6 +828,11 @@ async function main(): Promise<void> {
       snapshot: npcs.snapshot(),
       director: { tension: director.tension, spawnRate: director.spawnRate }
     }),
+    restart: () => {
+      restart()
+      return true
+    },
+    hudVisible: () => hudVisible,
     setTime: (t: number) => {
       if (dayNight) dayNight.time = Math.min(1, Math.max(0, t))
       return dayNight?.moment ?? null

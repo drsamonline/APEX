@@ -161,6 +161,16 @@ export class MissionRuntime {
     }
   }
 
+  /** Back to the first mission with nothing earned. */
+  reset(): void {
+    this.state.index = 0
+    this.state.progress = 0
+    this.state.completed.length = 0
+    this.state.unlocked.length = 0
+    this.state.xp = 0
+    this.state.active = MISSIONS[0] ?? null
+  }
+
   /** The current objective, with a distance if it has a place. */
   objective(player: { x: number; z: number }): Objective | null {
     const mission = this.state.active
