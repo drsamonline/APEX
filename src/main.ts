@@ -79,10 +79,23 @@ function toast(message: string): void {
  * backend — because the most likely cause of a stuck boot is the GPU path, and
  * the player should not have to know that.
  */
-function fail(message: string): void {
+function fail(message: string, detail?: string): void {
   bootMsg.textContent = message
   bootMsg.style.color = '#ff6b6b'
   bootBar.style.background = '#ff6b6b'
+
+  // The raw error, in small grey text. A friendly sentence is for the player;
+  // the actual message is for whoever has to fix it, and hiding it turns every
+  // bug report into a guessing game.
+  if (detail && !document.getElementById('boot-detail')) {
+    const line = document.createElement('p')
+    line.id = 'boot-detail'
+    line.textContent = detail
+    line.style.cssText =
+      'margin:10px 0 0;max-width:640px;color:#8a93a3;font:400 11px/1.5 ui-monospace,monospace;' +
+      'word-break:break-word;user-select:text'
+    bootMsg.after(line)
+  }
 
   const boot = document.getElementById('boot')
   if (!boot || document.getElementById('boot-retry')) return
@@ -114,6 +127,22 @@ function fail(message: string): void {
 
   actions.append(retry, reload)
   boot.querySelector('div')?.append(actions)
+}
+
+/**
+ * Run an optional subsystem, and carry on without it if it throws.
+ *
+ * The sea, the particles and bloom are all TSL. A driver that rejects one node
+ * should cost the player that effect, not the whole game — and the failure
+ * should be visible in the console rather than swallowed.
+ */
+async function optional<T>(label: string, make: () => Promise<T> | T): Promise<T | null> {
+  try {
+    return await make()
+  } catch (err) {
+    console.warn(`[apex] ${label} unavailable, continuing without it.`, err)
+    return null
+  }
 }
 
 const BOOT_START = performance.now()
@@ -189,15 +218,17 @@ async function main(): Promise<void> {
 
   // Enough quads that a 50 m swell is resolved even on the low preset.
   // Spectrum size, not tessellation: the plane gets one quad per spectrum cell.
-  const marker = await createMarker(bundle.nodeBased)
-  sceneBundle.scene.add(marker.group)
+  const marker = await optional('objective marker', () => createMarker(bundle.nodeBased))
+  if (marker) sceneBundle.scene.add(marker.group)
 
-  const water = await createWater(bundle.nodeBased, {
-    size: quality === 'high' ? 128 : quality === 'medium' ? 64 : 32,
-    amplitude: quality === 'low' ? 0.7 : 1,
-    updateHz: quality === 'low' ? 15 : 20
-  })
-  sceneBundle.scene.add(water.mesh)
+  const water = await optional('ocean', () =>
+    createWater(bundle.nodeBased, {
+      size: quality === 'high' ? 128 : quality === 'medium' ? 64 : 32,
+      amplitude: quality === 'low' ? 0.7 : 1,
+      updateHz: quality === 'low' ? 15 : 20
+    })
+  )
+  if (water) sceneBundle.scene.add(water.mesh)
 
   // Vegetation and rock scatter. InstancedMesh2 gives per-instance culling, so
   // the cost is the visible subset rather than the whole ring.
@@ -290,10 +321,13 @@ async function main(): Promise<void> {
   // silently drawing nothing.
   let particles: ParticleSystem | null = null
   if (bundle.nodeBased) {
-    const [webgpu, tsl] = await Promise.all([import('three/webgpu'), import('three/tsl')])
-    primeParticleModules(webgpu as unknown as Record<string, any>, tsl as unknown as Record<string, any>)
-    particles = new ParticleSystem(profile.particles)
-    sceneBundle.scene.add(particles.points)
+    particles = await optional('particle pool', async () => {
+      const [webgpu, tsl] = await Promise.all([import('three/webgpu'), import('three/tsl')])
+      primeParticleModules(webgpu as unknown as Record<string, any>, tsl as unknown as Record<string, any>)
+      const pool = new ParticleSystem(profile.particles)
+      sceneBundle.scene.add(pool.points)
+      return pool
+    })
   }
 
   const weather = new Weather(sceneBundle.scene, particles, groundY, {
@@ -310,13 +344,13 @@ async function main(): Promise<void> {
   // Post-processing compiles pipelines on first use. On a driver that stalls,
   // that await can sit there forever; bloom is a luxury, not a requirement.
   const post = profile.bloom
-    ? await Promise.race([
+    ? await optional('bloom', () => Promise.race([
         createPost(bundle.renderer as unknown, sceneBundle.scene, rig.camera),
         new Promise<null>((resolve) => setTimeout(() => {
           console.warn('[apex] post-processing took too long, continuing without bloom')
           resolve(null)
         }, 8000))
-      ])
+      ]))
     : null
   const profiler = new Profiler(document.getElementById('hud') as HTMLElement)
   const input = new InputState(canvas)
@@ -738,11 +772,11 @@ async function main(): Promise<void> {
     // Point the beacon at the active objective, in world coordinates.
     const objective = missions.objective({ x: px + originX, z: pz + originZ })
     if (objective && objective.x !== null && objective.z !== null) {
-      marker.setTarget(objective.x, objective.z, groundY(objective.x, objective.z))
+      marker?.setTarget(objective.x, objective.z, groundY(objective.x, objective.z))
     } else {
-      marker.setTarget(null, null, 0)
+      marker?.setTarget(null, null, 0)
     }
-    marker.update(dt, { x: px + originX, z: pz + originZ })
+    marker?.update(dt, { x: px + originX, z: pz + originZ })
 
     effects.measure('powers', () => powers.update(dt))
     effects.measure('particles', () => particles?.update(dt))
@@ -750,7 +784,7 @@ async function main(): Promise<void> {
     effects.measure('weather', () =>
       weather.update(dt, { x: px, y: sceneBundle.player.position.y, z: pz })
     )
-    effects.measure('water', () => water.update(dt, { x: px, z: pz }))
+    effects.measure('water', () => water?.update(dt, { x: px, z: pz }))
 
     sceneBundle.character.update(dt, {
       speed: Math.hypot(stateBuf[SVX], stateBuf[SVZ]),
@@ -878,7 +912,7 @@ async function main(): Promise<void> {
         dodge: dodgeCooldown,
         tension: Math.round(tension * 100) / 100,
         scatter: `${scatter.stats.trees}t ${scatter.stats.rocks}r`,
-        water: `${water.stats.lastMs.toFixed(1)} ms`,
+        water: water ? `${water.stats.lastMs.toFixed(1)} ms` : 'unavailable',
         net: net
           ? `res ${(net.stats.meanResidual * 100).toFixed(1)} cm · lead ${net.stats.meanLead.toFixed(2)} m`
           : 'off',
@@ -986,8 +1020,8 @@ async function main(): Promise<void> {
       return { saved: next, profiles: Object.keys(PROFILES) }
     },
     scatter: () => ({ ...scatter.stats }),
-    marker: () => ({ visible: marker.visible }),
-    waterInfo: () => ({ ...water.stats }),
+    marker: () => ({ visible: marker?.visible ?? false }),
+    waterInfo: () => (water ? { ...water.stats } : { lastMs: 0, updates: 0, maxMs: 0, hz: 0 }),
     net: () => (net ? { ...net.stats } : null),
     missions: () => ({
       active: missions.state.active?.id ?? null,
@@ -1095,10 +1129,10 @@ main().catch((err: unknown) => {
   // The two failures a real person hits, said in words rather than in a stack
   // trace. Anything else is a bug and gets shown as one.
   if (/WebGL|WebGPU|GPUAdapter|gpu/i.test(message)) {
-    fail('This browser cannot start a 3D context. Turn on hardware acceleration, or try another browser.')
+    fail('This browser could not start the 3D renderer. Reloading without the GPU path usually fixes it.', message)
   } else if (/wasm|WebAssembly/i.test(message)) {
-    fail('The simulation module could not be loaded. Reload, or check that nothing is blocking the download.')
+    fail('The simulation module could not be loaded. Reload, or check that nothing is blocking the download.', message)
   } else {
-    fail(`boot failed: ${message}`)
+    fail('The game could not start.', message)
   }
 })
