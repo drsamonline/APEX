@@ -79,6 +79,10 @@ jobs:
         continue-on-error: true
         env:
           CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+
+      - run: node scripts/test-resilience.mjs
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
       - run: npm run build
 
       - name: Confirm the WASM core shipped

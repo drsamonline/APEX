@@ -11,6 +11,7 @@
     "test": "bash scripts/test-ts.sh",
     "test:browser": "node scripts/test-browser.mjs",
     "test:progression": "node scripts/test-progression.mjs",
+    "test:resilience": "node scripts/test-resilience.mjs",
     "bench:ocean": "bash scripts/bench-ocean.sh",
     "bench:ai": "bash scripts/bench-ai.sh",
     "preview": "vite preview --port 4173",

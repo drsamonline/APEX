@@ -1020,5 +1020,14 @@ function delay(ms: number): Promise<void> {
 
 main().catch((err: unknown) => {
   console.error(err)
-  fail(`boot failed: ${err instanceof Error ? err.message : String(err)}`)
+  const message = err instanceof Error ? err.message : String(err)
+  // The two failures a real person hits, said in words rather than in a stack
+  // trace. Anything else is a bug and gets shown as one.
+  if (/WebGL|WebGPU|GPUAdapter|gpu/i.test(message)) {
+    fail('This browser cannot start a 3D context. Turn on hardware acceleration, or try another browser.')
+  } else if (/wasm|WebAssembly/i.test(message)) {
+    fail('The simulation module could not be loaded. Reload, or check that nothing is blocking the download.')
+  } else {
+    fail(`boot failed: ${message}`)
+  }
 })
