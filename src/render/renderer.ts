@@ -61,7 +61,32 @@ export const QUALITY = {
   webgl2: { pixelRatioCap: 1.5, maxDrawCalls: 50 }
 } as const
 
+/**
+ * Reject a promise that takes too long.
+ *
+ * A boot sequence that awaits something that never resolves is the worst
+ * failure mode there is: the page is alive, the loader is spinning, and nothing
+ * tells the player why. Every await on the way up is bounded.
+ */
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms} ms`)), ms)
+    promise.then(
+      (value) => {
+        clearTimeout(timer)
+        resolve(value)
+      },
+      (err) => {
+        clearTimeout(timer)
+        reject(err)
+      }
+    )
+  })
+}
+
 export interface RendererOptions {
+  /** Force a backend. `webgl2` is the escape hatch when a GPU path misbehaves. */
+  forceBackend?: Backend
   antialias?: boolean
   pixelRatioCap?: number
   /** 0 disables shadows. */
@@ -78,9 +103,17 @@ export async function createRenderer(
   const t0 = performance.now()
   const dpr = Math.min(window.devicePixelRatio || 1, 2)
 
-  const gpu = await probeWebGPU()
+  const forced = options.forceBackend
+  // A forced backend skips the probe entirely: the point of the escape hatch is
+  // that it does not depend on the thing that is misbehaving.
+  const gpu = forced === 'webgl2' || forced === 'webgl2-tsl'
+    ? { available: false, info: 'forced webgl2' }
+    : await withTimeout(probeWebGPU(), 5000, 'WebGPU probe').catch((err) => {
+        console.warn('[apex] WebGPU probe failed, using WebGL2.', err)
+        return { available: false, info: 'probe timed out' }
+      })
 
-  if (gpu.available) {
+  if (gpu.available && forced !== 'webgl2') {
     try {
       const { WebGPURenderer } = await import('three/webgpu')
       const renderer = new WebGPURenderer({
@@ -90,7 +123,9 @@ export async function createRenderer(
         reversedDepthBuffer: true,
         powerPreference: 'high-performance'
       })
-      await renderer.init()
+      // A hung device request is indistinguishable from a slow one, so the
+      // boot waits a bounded time and then takes the next backend down.
+      await withTimeout(renderer.init(), 10000, 'WebGPU init')
       configure(renderer, shadowMapSize)
       renderer.setPixelRatio(Math.min(dpr, pixelRatioCap))
       return {

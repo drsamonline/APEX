@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { FixedStepClock } from './core/clock'
 import { InputState } from './core/input'
 import { createTouchControls, prefersTouch } from './core/touch'
-import { createRenderer, readRenderInfo } from './render/renderer'
+import { createRenderer, readRenderInfo, type Backend } from './render/renderer'
 import { buildScene } from './render/scene'
 import { createTerrainMaterial, setUnlitTerrain } from './render/materials'
 import { CameraRig } from './render/camera'
@@ -71,9 +71,49 @@ function toast(message: string): void {
   }, 2200)
 }
 
+/**
+ * Show a failure a player can act on.
+ *
+ * A red line of text on a spinner is not a diagnosis. Every failure gets the
+ * message, the build's own state, and a button that reloads on the known-good
+ * backend — because the most likely cause of a stuck boot is the GPU path, and
+ * the player should not have to know that.
+ */
 function fail(message: string): void {
   bootMsg.textContent = message
   bootMsg.style.color = '#ff6b6b'
+  bootBar.style.background = '#ff6b6b'
+
+  const boot = document.getElementById('boot')
+  if (!boot || document.getElementById('boot-retry')) return
+
+  const actions = document.createElement('div')
+  actions.id = 'boot-actions'
+  actions.style.cssText = 'margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center'
+
+  const retry = document.createElement('button')
+  retry.id = 'boot-retry'
+  retry.type = 'button'
+  retry.textContent = 'Reload without the GPU path'
+  retry.style.cssText =
+    'padding:9px 16px;border:1px solid #57e0c8;border-radius:6px;background:rgba(87,224,200,0.12);' +
+    'color:#57e0c8;font:500 12px/1 ui-monospace,monospace;cursor:pointer'
+  retry.onclick = () => {
+    const url = new URL(location.href)
+    url.searchParams.set('backend', 'webgl2')
+    location.href = url.toString()
+  }
+
+  const reload = document.createElement('button')
+  reload.type = 'button'
+  reload.textContent = 'Reload'
+  reload.style.cssText =
+    'padding:9px 16px;border:1px solid rgba(120,160,180,0.3);border-radius:6px;background:none;' +
+    'color:#7d95a5;font:500 12px/1 ui-monospace,monospace;cursor:pointer'
+  reload.onclick = () => location.reload()
+
+  actions.append(retry, reload)
+  boot.querySelector('div')?.append(actions)
 }
 
 const BOOT_START = performance.now()
@@ -86,8 +126,28 @@ async function main(): Promise<void> {
   setWasmBase(document.baseURI)
   setUnlitTerrain(params.has('unlit'))
   const { quality, profile, source: qualitySource } = resolveQuality()
+  // A boot that never finishes is the worst failure there is: the page is
+  // alive, the loader spins, and nothing says why. This watchdog turns a hang
+  // into a sentence, and names the escape hatch.
+  const bootWatchdog = window.setTimeout(() => {
+    if (BOOT_DONE) return
+    fail(
+      `Boot is taking longer than expected. Last step: “${bootMsg.textContent ?? 'starting'}”. ` +
+        `Try ${location.pathname}?backend=webgl2 — if that loads, the GPU path is the problem.`
+    )
+  }, 25000)
+
   progress(0.08, `probing renderer (${quality})…`)
+  // `?backend=webgl2` forces the known-good path; `?backend=webgpu` forces the
+  // new one. Both exist so a misbehaving GPU path is diagnosable from a URL.
+  const forcedBackend = (() => {
+    const value = params.get('backend')
+    if (value === 'webgl2' || value === 'webgl2-tsl' || value === 'webgpu') return value as Backend
+    return undefined
+  })()
+
   const bundle = await createRenderer(canvas, {
+    forceBackend: forcedBackend,
     antialias: profile.antialias,
     pixelRatioCap: profile.pixelRatioCap,
     shadowMapSize: profile.shadowMapSize
@@ -247,7 +307,17 @@ async function main(): Promise<void> {
 
   progress(0.9, 'warming up')
   const rig = new CameraRig(canvas.clientWidth / Math.max(1, canvas.clientHeight))
-  const post = profile.bloom ? await createPost(bundle.renderer as unknown, sceneBundle.scene, rig.camera) : null
+  // Post-processing compiles pipelines on first use. On a driver that stalls,
+  // that await can sit there forever; bloom is a luxury, not a requirement.
+  const post = profile.bloom
+    ? await Promise.race([
+        createPost(bundle.renderer as unknown, sceneBundle.scene, rig.camera),
+        new Promise<null>((resolve) => setTimeout(() => {
+          console.warn('[apex] post-processing took too long, continuing without bloom')
+          resolve(null)
+        }, 8000))
+      ])
+    : null
   const profiler = new Profiler(document.getElementById('hud') as HTMLElement)
   const input = new InputState(canvas)
   if (prefersTouch()) {
@@ -841,6 +911,7 @@ async function main(): Promise<void> {
     simMs = 0
   }
 
+  window.clearTimeout(bootWatchdog)
   BOOT_DONE = performance.now()
   progress(1, 'ready')
   bootEl.classList.add('is-out')
