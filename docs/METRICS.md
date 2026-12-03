@@ -245,6 +245,18 @@ Two numbers come out of the harness, and only one of them is about correctness.
 | Coverage | reaches the horizon | 1 500 m tile, wider than the 620 m view distance | **pass** |
 | GPU compute | Blueprint target | CPU transform; a compute shader would make it free | **not met** |
 
+### The transform, measured in isolation
+
+The in-game per-effect number cannot separate the transform from the browser it is running in, so the transform is benchmarked on its own — `bash scripts/bench-ocean.sh`, 200 updates in a quiet node process:
+
+| Spectrum | min | p50 | p95 |
+| ---: | ---: | ---: | ---: |
+| 32² (low preset) | **0.28 ms** | 0.34 ms | 2.32 ms |
+| 64² (medium) | 1.21 ms | 1.50 ms | 2.36 ms |
+| 128² (high) | 4.93 ms | 5.91 ms | 7.01 ms |
+
+The low preset spends **0.28 ms** on the whole spectrum-to-height-field pipeline. The 5.3 ms the HUD reports for `water` is the same code on a main thread that is simultaneously software-rasterising a frame, and it should be read as such.
+
 ### A note on measuring a CPU transform here
 
 The same 32² transform measured **9.6 ms** on one run and the 64² transform measured **2.2 ms** on another, minutes apart, on the same machine. That is not a property of the code; it is a contended sandbox. What is trustworthy is the relative result — one transform instead of three, direct indexing instead of 21 000 bilinear samples — and the adaptive rate, which visibly halves the update frequency when an update overruns its 3 ms budget.

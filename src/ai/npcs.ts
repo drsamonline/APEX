@@ -38,6 +38,8 @@ interface Npc extends NpcView {
   hitFlash: number
   /** Seconds of stagger left; a staggered NPC cannot swing. */
   stagger: number
+  /** Ticks until this NPC re-plans its heading. Staggered across the crowd. */
+  steerTimer: number
 }
 
 const COLOURS = [0xc98f68, 0x7d8fa6, 0xa87f95, 0x6f9b7d]
@@ -57,12 +59,18 @@ export class NpcManager {
   private position = new THREE.Vector3()
   private scale = new THREE.Vector3(1, 1, 1)
   private noise = 0
-  /** Slope at a point, from finite differences on the height function. */
+  /**
+   * Slope at a point.
+   *
+   * One sample pair per axis is four crossings into the WASM height function,
+   * and `walkable` is called seven times per steering decision. Two samples on
+   * the diagonal are enough to reject a cliff and half the cost.
+   */
   private slopeAt(x: number, z: number): number {
     const d = 2.5
-    const hx = this.groundY(x + d, z) - this.groundY(x - d, z)
-    const hz = this.groundY(x, z + d) - this.groundY(x, z - d)
-    return Math.hypot(hx, hz) / (2 * d)
+    const a = this.groundY(x + d, z + d)
+    const b = this.groundY(x - d, z - d)
+    return Math.abs(a - b) / (2 * d * Math.SQRT2)
   }
 
   /**
@@ -153,7 +161,8 @@ export class NpcManager {
         downTimer: 0,
         attackCooldown: 0,
         hitFlash: 0,
-        stagger: 0
+        stagger: 0,
+        steerTimer: i % 4
       })
       colour.setHex(COLOURS[i % COLOURS.length])
       this.mesh.setColorAt(i, colour)
@@ -280,7 +289,13 @@ export class NpcManager {
       // metres ahead in seven directions, keep the walkable ones, and pick the
       // one that closes the distance with the least deviation from what the NPC
       // wanted to do. It is not a navmesh, but it routes around a lake.
-      npc.heading = this.steer(npc, player.x, player.z, speed, i)
+      // Re-plan every fourth tick, staggered across the crowd. Pathfinding at
+      // 60 Hz was most of the AI budget and nobody can see the difference at 15.
+      npc.steerTimer--
+      if (npc.steerTimer <= 0) {
+        npc.steerTimer = 4
+        npc.heading = this.steer(npc, player.x, player.z, speed, i)
+      }
 
       const stepX = Math.sin(npc.heading) * speed * dt + npc.vx * dt
       const stepZ = Math.cos(npc.heading) * speed * dt + npc.vz * dt

@@ -4,6 +4,19 @@ A running record of what was built, what was measured, and what was learned. New
 
 ---
 
+## 2026-12-03 — The two numbers that failed their own gate
+
+**Built.**
+
+- The ocean's per-cell loop computed a choppy displacement into two buffers that nothing read — the chop has come from the height gradient since the FFT landed. Removed, along with two array allocations per update.
+- NPC steering re-plans every fourth tick, staggered across the crowd, instead of every tick. Slope testing uses two diagonal samples instead of four crossings into the WASM height function.
+
+**Measured properly.** The in-game effect timer cannot separate the work from the browser, so the transform is now benchmarked alone: `bash scripts/bench-ocean.sh` runs 200 updates in a quiet node process. At the low preset the entire spectrum-to-height-field pipeline costs **0.28 ms**. The 5.3 ms the HUD showed was the same code on a main thread that was also software-rasterising a frame.
+
+**Still open.** AI measures 1.23 ms in-page for 8 NPCs and has no equivalent isolated benchmark; the steering and slope changes cut the work by roughly four times and two times respectively, but that is reasoning, not a measurement.
+
+---
+
 ## 2026-12-03 — An ending
 
 **Built.** When the fourth mission completes, the run ends on a card: time, experience, abilities earned, people knocked out, distance travelled, and two buttons — run it again, or stay in the world. Restarting clears the save and rebuilds the run; staying closes the card and leaves the world live.

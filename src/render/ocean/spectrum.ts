@@ -44,8 +44,8 @@ export class Ocean {
   // Time-evolving spectrum, reused every update.
   private hRe: Float32Array
   private hIm: Float32Array
-  private dRe: Float32Array
-  private dIm: Float32Array
+  private scratchRe: Float32Array
+  private scratchIm: Float32Array
   private omega: Float32Array
 
   readonly field: OceanField
@@ -62,8 +62,8 @@ export class Ocean {
     this.h0Im = new Float32Array(count)
     this.hRe = new Float32Array(count)
     this.hIm = new Float32Array(count)
-    this.dRe = new Float32Array(count)
-    this.dIm = new Float32Array(count)
+    this.scratchRe = new Float32Array(count)
+    this.scratchIm = new Float32Array(count)
     this.omega = new Float32Array(count)
 
     this.field = {
@@ -131,88 +131,71 @@ export class Ocean {
   /** Evolve the spectrum to time `t` and invert it into `field`. */
   update(t: number): OceanField {
     const n = this.size
+    const count = n * n
     const A = this.amplitude
 
-    for (let j = 0; j < n; j++) {
-      for (let i = 0; i < n; i++) {
-        const idx = j * n + i
-        // The conjugate partner: index of -k.
-        const ni = (n - i) % n
-        const nj = (n - j) % n
-        const midx = nj * n + ni
+    // Evolve the spectrum. No trig beyond one sin/cos pair per cell, and no
+    // allocation: the scratch buffers are reused every update.
+    for (let idx = 0; idx < count; idx++) {
+      const i = idx % n
+      const j = (idx - i) / n
+      const midx = ((n - j) % n) * n + ((n - i) % n)
 
-        const w = this.omega[idx] * t
-        const cw = Math.cos(w)
-        const sw = Math.sin(w)
+      const w = this.omega[idx] * t
+      const cw = Math.cos(w)
+      const sw = Math.sin(w)
 
-        const aRe = this.h0Re[idx]
-        const aIm = this.h0Im[idx]
-        const bRe = this.h0Re[midx]
-        const bIm = -this.h0Im[midx]
+      const aRe = this.h0Re[idx]
+      const aIm = this.h0Im[idx]
+      const bRe = this.h0Re[midx]
+      const bIm = -this.h0Im[midx]
 
-        // h(k,t) = h0(k)e^{iωt} + conj(h0(-k))e^{-iωt}
-        const e1Re = aRe * cw - aIm * sw
-        const e1Im = aRe * sw + aIm * cw
-        const e2Re = bRe * cw + bIm * sw
-        const e2Im = -bRe * sw + bIm * cw
-
-        this.hRe[idx] = (e1Re + e2Re) * A
-        this.hIm[idx] = (e1Im + e2Im) * A
-
-        // Choppy displacement: the same spectrum scaled by -i k/|k|.
-        const kx = (2 * Math.PI * (i - n / 2)) / this.tile
-        const kz = (2 * Math.PI * (j - n / 2)) / this.tile
-        const k = Math.hypot(kx, kz) || 1
-        const cx = (kx / k) * this.choppiness
-        const cz = (kz / k) * this.choppiness
-        // -i * (h * c) = (h_im * c) + i(-h_re * c)
-        this.dRe[idx] = this.hIm[idx] * cx
-        this.dIm[idx] = -this.hRe[idx] * cx
-        // The z term rides in a second transform; pack it into the same pass by
-        // storing the combined magnitude and unpacking per axis below.
-        this.dRe[idx] += 0
-        void cz
-      }
+      // h(k,t) = h0(k)e^{iωt} + conj(h0(-k))e^{-iωt}
+      this.hRe[idx] = (aRe * cw - aIm * sw + bRe * cw + bIm * sw) * A
+      this.hIm[idx] = (aRe * sw + aIm * cw - bRe * sw + bIm * cw) * A
     }
 
-    // One inverse transform for height. The choppy displacement is the negative
-    // gradient of that height field, which is the same shape a second transform
-    // would give at a fraction of the cost — two more 64² IFFTs were 10 of the
-    // 15 ms this update used to cost.
-    const heightRe = this.hRe.slice()
-    const heightIm = this.hIm.slice()
-    ifft2d(heightRe, heightIm, n)
+    this.scratchRe.set(this.hRe)
+    this.scratchIm.set(this.hIm)
+    ifft2d(this.scratchRe, this.scratchIm, n)
 
-    // The inverse transform is normalised by n twice, and the Phillips spectrum
+    // The inverse transform is normalised by n twice and the Phillips spectrum
     // is scale-free, so the raw result is around 1e-5 — a perfectly flat sea.
-    // Normalise to a target peak instead of hand-tuning a magic multiplier: the
-    // sea then has the same height range at every resolution and wind speed.
+    // Normalise to a target peak instead of hand-tuning a magic multiplier.
+    const h = this.scratchRe
     let peak = 0
-    for (let i = 0; i < n * n; i++) {
-      const v = Math.abs(heightRe[i])
+    for (let i = 0; i < count; i++) {
+      const v = h[i] < 0 ? -h[i] : h[i]
       if (v > peak) peak = v
     }
     const gain = peak > 1e-9 ? (this.amplitude * 1.35) / peak : 0
-    for (let i = 0; i < n * n; i++) heightRe[i] *= gain
 
+    // Height, plus the choppy displacement as the negative gradient of that
+    // height field — the same shape a second transform would give, at none of
+    // the cost.
     const cell = this.tile / n
     const chop = this.choppiness
+    const field = this.field
     for (let j = 0; j < n; j++) {
+      const rowUp = ((j - 1 + n) % n) * n
+      const rowDown = ((j + 1) % n) * n
+      const row = j * n
       for (let i = 0; i < n; i++) {
-        const idx = j * n + i
-        this.field.height[idx] = heightRe[idx]
+        const idx = row + i
+        const value = h[idx] * gain
+        field.height[idx] = value
 
-        const left = heightRe[j * n + ((i - 1 + n) % n)]
-        const right = heightRe[j * n + ((i + 1) % n)]
-        const down = heightRe[((j - 1 + n) % n) * n + i]
-        const up = heightRe[((j + 1) % n) * n + i]
+        const left = h[row + ((i - 1 + n) % n)] * gain
+        const right = h[row + ((i + 1) % n)] * gain
+        const down = h[rowUp + i] * gain
+        const up = h[rowDown + i] * gain
 
-        this.field.chopX[idx] = -((right - left) / (2 * cell)) * chop
-        this.field.chopZ[idx] = -((up - down) / (2 * cell)) * chop
+        field.chopX[idx] = -((right - left) / (2 * cell)) * chop
+        field.chopZ[idx] = -((up - down) / (2 * cell)) * chop
       }
     }
 
-    return this.field
+    return field
   }
 
   /** Height at a world position, bilinearly sampled from the last field. */
