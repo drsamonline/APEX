@@ -148,6 +148,31 @@ async function optional<T>(label: string, make: () => Promise<T> | T): Promise<T
   }
 }
 
+/**
+ * Fall back to WebGL2, once per session.
+ *
+ * If the GPU path throws — at boot or on the first frame — the honest move is
+ * not to describe the error at the player, it is to reload on the backend that
+ * works. Guarded by sessionStorage so a machine where *both* paths fail does
+ * not reload forever.
+ */
+const FALLBACK_KEY = 'apex.fell-back'
+function fallBackToWebGL2(reason: unknown): boolean {
+  const message = reason instanceof Error ? reason.message : String(reason)
+  try {
+    if (sessionStorage.getItem(FALLBACK_KEY) === '1') return false
+    sessionStorage.setItem(FALLBACK_KEY, '1')
+  } catch {
+    // Storage blocked: a reload loop is worse than a red screen, so do not try.
+    return false
+  }
+  console.warn('[apex] GPU path failed, reloading on WebGL2:', message)
+  const url = new URL(location.href)
+  url.searchParams.set('backend', 'webgl2')
+  location.replace(url.toString())
+  return true
+}
+
 const BOOT_START = performance.now()
 let BOOT_DONE = 0
 const params = new URLSearchParams(location.search)
@@ -592,6 +617,7 @@ async function main(): Promise<void> {
   // FPS from the median of the last 30 frame deltas. An exponential average
   // lags badly on a slow machine and would report a comfortable 60 while the
   // page crawls — the HUD must not flatter us.
+  let firstFrameDone = false
   const frameDeltas = new Float32Array(30)
   let frameDeltaCursor = 0
   let frameDeltaCount = 0
@@ -824,10 +850,26 @@ async function main(): Promise<void> {
       sceneBundle.sun.target.updateMatrixWorld()
     }
 
-    effects.measure('render', () => {
-      if (post) post.render()
-      else bundle.renderer.render(sceneBundle.scene, rig.camera)
-    })
+    // The first frames are where a bad shader shows up. A throw here used to
+    // kill the loop and leave a frozen canvas; now it takes the WebGL2 path.
+    if (!firstFrameDone) {
+      try {
+        effects.measure('render', () => {
+          if (post) post.render()
+          else bundle.renderer.render(sceneBundle.scene, rig.camera)
+        })
+        firstFrameDone = true
+      } catch (err) {
+        console.error('[apex] first frame failed', err)
+        if (params.get('backend') !== 'webgl2' && fallBackToWebGL2(err)) return
+        throw err
+      }
+    } else {
+      effects.measure('render', () => {
+        if (post) post.render()
+        else bundle.renderer.render(sceneBundle.scene, rig.camera)
+      })
+    }
 
     const cpuMs = performance.now() - cpuStart
     const info = readRenderInfo(bundle.renderer)
@@ -1134,6 +1176,8 @@ function delay(ms: number): Promise<void> {
 
 main().catch((err: unknown) => {
   console.error(err)
+  // A GPU-path failure gets one automatic retry on the backend that works.
+  if (params.get('backend') !== 'webgl2' && fallBackToWebGL2(err)) return
   const message = err instanceof Error ? err.message : String(err)
   // The two failures a real person hits, said in words rather than in a stack
   // trace. Anything else is a bug and gets shown as one.

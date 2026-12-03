@@ -93,7 +93,7 @@ The WASM core is optional. Without it the game boots on the TypeScript mirror â€
 | `/play.html?net=1` | netcode harness, residual and lead in the HUD |
 | `/play.html?backend=webgl2` | force the WebGL2 path when a GPU backend misbehaves |
 
-If the boot fails, the overlay prints the raw error and offers a reload on the WebGL2 path. `__APEX.degraded()` in the console lists any system that was skipped.
+If the GPU path fails, the page reloads itself once onto `?backend=webgl2`. If both paths fail, the overlay prints the raw error and offers a reload. `__APEX.degraded()` in the console lists any system that was skipped.
 
 ---
 
