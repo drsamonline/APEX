@@ -868,7 +868,7 @@ async function main(): Promise<void> {
     benchChunks: (n?: number) => streamer.benchBuild(n),
     heightAt: (x: number, z: number) => terrainSource.height(SEED, x, z),
     origin: () => ({ x: originX, z: originZ, rebases }),
-    teleport: (x: number, z: number) => physics.teleport(x, z),
+    teleport: (x: number, z: number, y?: number) => physics.teleport(x, z, y),
     rebaseNow: () => applyRebase(sceneBundle.player.position.x, sceneBundle.player.position.z),
     report: () => metrics.summary(),
     state: () => {
