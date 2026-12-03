@@ -52,7 +52,8 @@ Every number below is reproducible with the script named beside it.
 | Cold start | 1.7 s desktop | profiler HUD, `boot` |
 | Rust tests | 23 | CI, or `cargo test` |
 | TypeScript tests | 23 | `npm test` |
-| Browser integration tests | 23 | `npm run test:browser` (needs Chrome) |
+| Browser integration tests | 28 | `npm run test:browser` (needs Chrome) |
+| Mission progression | 5 | `npm run test:progression` — slow by design, see below |
 
 ---
 

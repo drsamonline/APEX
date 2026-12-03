@@ -71,6 +71,14 @@ jobs:
       - run: node scripts/test-browser.mjs
         env:
           CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+
+      # Progression plays all five missions through their real triggers. One of
+      # them is forty seconds of simulation time by design, which is a slow test
+      # on a software rasteriser, so it reports without gating the deploy.
+      - run: node scripts/test-progression.mjs
+        continue-on-error: true
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
       - run: npm run build
 
       - name: Confirm the WASM core shipped

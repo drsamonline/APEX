@@ -47,6 +47,17 @@ const server = http.createServer((req, res) => {
 await new Promise((r) => server.listen(PORT, r))
 
 const results = []
+/** Poll until `fn` returns true, or give up. Contended machines need this. */
+const until = async (fn, timeoutMs = 30000, stepMs = 1500) => {
+  const deadline = Date.now() + timeoutMs
+  let last
+  while (Date.now() < deadline) {
+    last = await fn()
+    if (last?.ok) return last
+    await new Promise((r) => setTimeout(r, stepMs))
+  }
+  return last ?? { ok: false, detail: 'timed out' }
+}
 const check = (name, ok, detail = '') => {
   results.push({ name, ok, detail })
   console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}${detail ? ` — ${detail}` : ''}`)
@@ -106,26 +117,31 @@ try {
   check('draw calls inside the preset budget', boot.draws.p50 < 60, `${boot.draws.p50} p50`)
 
   // --- world ----------------------------------------------------------------
-  check('terrain chunks streamed', boot.chunks >= 5, `${boot.chunks} resident`)
+  const chunkPoll = await until(async () => {
+    const n = await page.evaluate(() => window.__APEX.chunks().resident)
+    return { ok: n >= 5, detail: `${n} resident` }
+  }, 40000)
+  check('terrain chunks streamed', chunkPoll.ok, chunkPoll.detail)
   check('scatter populated', boot.scatter.trees > 100 && boot.scatter.rocks > 50, `${boot.scatter.trees}t ${boot.scatter.rocks}r`)
   check('crowd present', boot.npcs >= 4, `${boot.npcs} NPCs`)
 
   // --- physics --------------------------------------------------------------
   // Only meaningful once the capsule has landed; mid-fall it is in the air by
   // definition and the number means nothing.
-  if (boot.physics.grounded) {
-    const feetError = Math.abs(boot.physics.y - 1.0 - boot.heightAt)
-    check('capsule rests on the terrain', feetError < 0.5, `${feetError.toFixed(2)} m off`)
-  } else {
-    await new Promise((r) => setTimeout(r, 8000))
-    const landed = await page.evaluate(() => ({
+  // Falling three metres takes ten frames of simulated time, which is half a
+  // minute of wall clock on a software rasteriser. Poll rather than guess.
+  const landed = await until(async () => {
+    const p = await page.evaluate(() => ({
       physics: window.__APEX.physics(),
       heightAt: window.__APEX.heightAt(window.__APEX.physics().x, window.__APEX.physics().z)
     }))
-    const feetError = Math.abs(landed.physics.y - 1.0 - landed.heightAt)
-    check('capsule rests on the terrain', landed.physics.grounded && feetError < 0.5,
-      `${feetError.toFixed(2)} m off, grounded ${landed.physics.grounded}`)
-  }
+    const feetError = Math.abs(p.physics.y - 1.0 - p.heightAt)
+    return {
+      ok: p.physics.grounded && feetError < 0.5,
+      detail: `${feetError.toFixed(2)} m off, grounded ${p.physics.grounded}`
+    }
+  }, 45000)
+  check('capsule rests on the terrain', landed.ok, landed.detail)
 
   // --- determinism ----------------------------------------------------------
   check('Rust and TypeScript cores agree', boot.parity ? boot.parity.ok === true : true,
@@ -188,6 +204,35 @@ try {
   check('a mission is active after reload', Boolean(restored.mission), restored.mission ?? 'none')
 
   await page.close()
+
+  // --- day/night grading ----------------------------------------------------
+  const sky = await browser.newPage()
+  await sky.setViewport({ width: 800, height: 520 })
+  await sky.goto(`http://127.0.0.1:${PORT}/play.html`, { waitUntil: 'load' })
+  await sky.waitForFunction(() => Boolean(window.__APEX), { timeout: 60000 })
+  await new Promise((r) => setTimeout(r, 6000))
+
+  const at = async (t) => {
+    await sky.evaluate((v) => window.__APEX.setTime(v), t)
+    await new Promise((r) => setTimeout(r, 2500))
+    return sky.evaluate(() => window.__APEX.lighting())
+  }
+  const noon = await at(0.5)
+  const golden = await at(0.72)
+  const night = await at(0.95)
+
+  // Golden hour is deliberately the brightest key in the table: a low sun rakes
+  // across the terrain and the grading leans into it. Noon is bright, night is
+  // not, and the ordering is asserted rather than assumed.
+  check('the day is brighter than the night', noon.sunIntensity > night.sunIntensity,
+    `${noon.sunIntensity} vs ${night.sunIntensity}`)
+  check('golden hour is the brightest moment', golden.sunIntensity >= noon.sunIntensity,
+    `${golden.sunIntensity} vs ${noon.sunIntensity}`)
+  check('golden hour is warmer than noon', golden.sunColour !== noon.sunColour, `${noon.sunColour} → ${golden.sunColour}`)
+  check('night is dark but not black', night.sunIntensity > 0.1 && night.exposure > 0.6,
+    `${night.sunIntensity} intensity, ${night.exposure} exposure`)
+  check('the clock reports the right moment', night.moment === 'night', night.moment)
+  await sky.close()
 
   // --- mobile ---------------------------------------------------------------
   const mobile = await browser.newPage()

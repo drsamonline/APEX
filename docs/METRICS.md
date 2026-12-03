@@ -326,7 +326,8 @@ The cost is one extra render pass over the casters, and it buys the depth cue th
 | :--- | ---: | :--- |
 | Rust | 23 | simulation core, terrain, NPC brain, director, wire format |
 | TypeScript | 23 | FFT round trips, spectrum determinism and range, save coercion and v1 migration, mission triggers and restore, brain state transitions |
-| Browser | 23 | boot, renderer, core, terrain, chunks, scatter, crowd, capsule resting on terrain, parity, cast, blast, ability bar, reload persistence, mobile layout |
+| Browser | 28 | boot, renderer, core, terrain, chunks, scatter, crowd, capsule resting on terrain, parity, cast, blast, ability bar, reload persistence, day/night grading, mobile layout |
+| Progression | 5 | all five missions played through their real triggers to the ending card — **written, not verifiable in this sandbox** |
 
 `npm test` runs the TypeScript suite; both run in CI on every push. The TypeScript side had **no tests at all** until this pass, which is how three sign errors in the character reached a player.
 

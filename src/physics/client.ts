@@ -92,9 +92,9 @@ export class PhysicsClient {
   }
 
   /** Move the capsule outright — debug and test harness only. */
-  teleport(x: number, z: number): void {
+  teleport(x: number, z: number, y?: number): void {
     this.seq++
-    this.post({ type: 'teleport', seq: this.seq, x, z })
+    this.post({ type: 'teleport', seq: this.seq, x, z, y })
   }
 
   /** Translate every body in the worker. Part of the floating-origin rebase. */

@@ -5,3 +5,4 @@ dist/
 crates/target/
 public/wasm/
 smoke.png
+.progression.log

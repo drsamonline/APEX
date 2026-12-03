@@ -396,7 +396,7 @@ scope.onmessage = (event: MessageEvent<ToWorker>): void => {
       case 'teleport': {
         if (!body) break
         lastGrounded = false
-        const y = groundY(msg.x, msg.z) + 3
+        const y = msg.y ?? groundY(msg.x, msg.z) + 3
         body.setTranslation({ x: msg.x, y, z: msg.z }, true)
         body.setNextKinematicTranslation({ x: msg.x, y, z: msg.z })
         ensureTerrain(msg.x, msg.z)

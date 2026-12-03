@@ -22,7 +22,7 @@ declare global {
       benchChunks: (n?: number) => { avg: number; max: number; min: number }
       heightAt: (x: number, z: number) => number
       origin: () => { x: number; z: number; rebases: number }
-      teleport: (x: number, z: number) => void
+      teleport: (x: number, z: number, y?: number) => void
       rebaseNow: () => void
       report: () => MetricSummary
       state: () => number[]
@@ -85,6 +85,7 @@ declare global {
       restart: () => boolean
       hudVisible: () => boolean
       setTime: (t: number) => string | null
+      lighting: () => { sunIntensity: number; sunColour: string; exposure: number; moment: string; time: number }
       atmosphere: () => {
         timeOfDay: number | null
         phase: string | null

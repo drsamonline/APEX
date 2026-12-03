@@ -957,6 +957,13 @@ async function main(): Promise<void> {
       if (dayNight) dayNight.time = Math.min(1, Math.max(0, t))
       return dayNight?.moment ?? null
     },
+    lighting: () => ({
+      sunIntensity: +sceneBundle.sun.intensity.toFixed(3),
+      sunColour: `#${sceneBundle.sun.color.getHexString()}`,
+      exposure: +bundle.renderer.toneMappingExposure.toFixed(3),
+      moment: dayNight ? dayNight.moment : 'day',
+      time: dayNight ? +dayNight.time.toFixed(3) : 0
+    }),
     atmosphere: () => ({
       timeOfDay: dayNight ? +dayNight.time.toFixed(3) : null,
       phase: dayNight ? dayNight.phase : null,

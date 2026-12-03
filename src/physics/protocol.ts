@@ -40,6 +40,8 @@ export interface TeleportMessage {
   seq: number
   x: number
   z: number
+  /** Optional altitude; defaults to just above the ground. */
+  y?: number
 }
 
 /** A radial impulse — how a superpower touches the world. */
