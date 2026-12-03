@@ -67,7 +67,7 @@ declare global {
         remaining: number
         xp: number
         unlocked: string[]
-        objective: { title: string; hint: string; distance: number | null; progress: number; x: number | null; z: number | null } | null
+        objective: { title: string; kind: string | null; hint: string; distance: number | null; progress: number; x: number | null; z: number | null } | null
       }
       npcs: () => {
         count: number

@@ -71,10 +71,14 @@ try {
     seen.push(state.title)
     fs.appendFileSync(LOG, `-- step ${seen.length}: ${state.title}\n`)
 
-    if (state.objective?.distance !== null && state.objective?.distance !== undefined) {
+    // Branch on the trigger kind, not the mission title: titles are prose and
+    // prose changes. The first version of this suite matched 'Skyline' and the
+    // mission is called 'Above It All', so the loop silently stopped at two.
+    const kind = state.objective?.kind ?? null
+    if (kind === 'enter-radius') {
       await page.evaluate((o) => window.__APEX.teleport(o.x, o.z), state.objective)
       await new Promise((r) => setTimeout(r, 4000))
-    } else if (state.title === 'Hold the Line') {
+    } else if (kind === 'survive-seconds') {
       // Forty seconds of simulation time. `dt` is clamped to 0.1 s a frame, so
       // a slow machine needs far more wall clock than forty seconds.
       const deadline = Date.now() + 120000
@@ -83,14 +87,14 @@ try {
         if (now !== state.title) break
         await new Promise((r) => setTimeout(r, 5000))
       }
-    } else if (state.title === 'Skyline') {
+    } else if (kind === 'reach-altitude') {
       // Hold the altitude: the capsule falls the moment it is placed.
       for (let i = 0; i < 6; i++) {
         await page.evaluate(() => window.__APEX.teleport(0, 0, 220))
         await new Promise((r) => setTimeout(r, 700))
       }
       await new Promise((r) => setTimeout(r, 2000))
-    } else if (state.title === 'Clear the Square') {
+    } else if (kind === 'defeat-count') {
       for (let i = 0; i < 3; i++) {
         await page.evaluate((n) => {
           const npc = window.__APEX.npcs().snapshot.npcs[n]
@@ -99,7 +103,7 @@ try {
         await new Promise((r) => setTimeout(r, 1000))
       }
       await new Promise((r) => setTimeout(r, 3000))
-    } else if (state.title === 'Draw Them Out') {
+    } else if (kind === 'alert-npcs') {
       await page.evaluate(() => {
         for (const npc of window.__APEX.npcs().snapshot.npcs) window.__APEX.blastAt(npc.x, npc.z, 12, 4000)
       })

@@ -81,6 +81,8 @@ export interface MissionRuntimeState {
 /** Where the active objective is, and how far away, for the HUD. */
 export interface Objective {
   title: string
+  /** The trigger kind, so callers can branch without matching on a title. */
+  kind: string | null
   hint: string
   distance: number | null
   progress: number
@@ -198,6 +200,7 @@ export class MissionRuntime {
     }
     return {
       title: mission.title,
+      kind: trigger?.kind ?? null,
       hint: mission.brief,
       distance,
       progress: this.state.progress,
