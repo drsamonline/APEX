@@ -79,6 +79,7 @@ declare global {
         director: { tension: number; spawnRate: number }
       }
       save: () => boolean
+      blastAt: (x: number, z: number, radius?: number, strength?: number) => { hit: number; downed: number }
       endingVisible: () => boolean
       showEnding: () => boolean
       restart: () => boolean

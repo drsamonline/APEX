@@ -61,6 +61,16 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+
+      # The integration suite needs a browser. Chrome on a GitHub runner renders
+      # through SwiftShader, which is the same path this project was developed
+      # against, so the assertions hold.
+      - uses: browser-actions/setup-chrome@v1
+        id: chrome
+      - run: npm run build
+      - run: node scripts/test-browser.mjs
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
       - run: npm run build
 
       - name: Confirm the WASM core shipped

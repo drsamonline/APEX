@@ -52,6 +52,7 @@ Every number below is reproducible with the script named beside it.
 | Cold start | 1.7 s desktop | profiler HUD, `boot` |
 | Rust tests | 23 | CI, or `cargo test` |
 | TypeScript tests | 23 | `npm test` |
+| Browser integration tests | 23 | `npm run test:browser` (needs Chrome) |
 
 ---
 
@@ -99,6 +100,7 @@ Every figure in this repository has a route to it, and none of them require trus
 | Types and build | `npm run typecheck && npm run build` |
 | Rust tests | `cargo test --manifest-path crates/Cargo.toml` |
 | TypeScript tests | `npm test` |
+| Boot, streaming, physics, HUD, persistence | `npm run build && npm run test:browser` |
 | Ocean cost | `bash scripts/bench-ocean.sh` |
 | AI cost | `bash scripts/bench-ai.sh 8` |
 | Runtime metrics | open `/play.html`, read the HUD, or `__APEX.report()` in the console |

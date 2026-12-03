@@ -935,6 +935,10 @@ async function main(): Promise<void> {
       snapshot: npcs.snapshot(),
       director: { tension: director.tension, spawnRate: director.spawnRate }
     }),
+    // Direct hook for the browser suite: the cast path is aim-dependent, and a
+    // test that depends on where a ray happened to land proves nothing.
+    blastAt: (x: number, z: number, radius = 6, strength = 4000) =>
+      npcs.applyBlast(x, window.__APEX?.physics().y ?? 0, z, radius, strength),
     endingVisible: () => endingShown,
     showEnding: () => {
       showEnding()

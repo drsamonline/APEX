@@ -9,6 +9,7 @@
     "build": "npm run typecheck && vite build",
     "typecheck": "tsc --noEmit",
     "test": "bash scripts/test-ts.sh",
+    "test:browser": "node scripts/test-browser.mjs",
     "bench:ocean": "bash scripts/bench-ocean.sh",
     "bench:ai": "bash scripts/bench-ai.sh",
     "preview": "vite preview --port 4173",
