@@ -13,7 +13,7 @@
  */
 
 export const SAVE_KEY = 'apex.save'
-export const SAVE_VERSION = 1
+export const SAVE_VERSION = 2
 
 export interface SaveSettings {
   volume: number
@@ -30,6 +30,20 @@ export interface SaveStats {
   seconds: number
 }
 
+export interface SaveProgress {
+  /** Mission ids finished, in order. */
+  completed: string[]
+  xp: number
+  /** Ability ids earned. */
+  unlocked: string[]
+}
+
+export interface SaveSky {
+  /** Time of day, 0..1. */
+  time: number
+  weather: string
+}
+
 export interface SaveData {
   version: number
   timestamp: number
@@ -38,6 +52,9 @@ export interface SaveData {
   world: { seed: number; originX: number; originZ: number }
   settings: SaveSettings
   stats: SaveStats
+  progress: SaveProgress
+  sky: SaveSky
+  health: number
 }
 
 export const DEFAULT_SETTINGS: SaveSettings = {
@@ -54,7 +71,10 @@ export function emptySave(seed: number, spawn: { x: number; y: number; z: number
     player: { x: spawn.x, y: spawn.y, z: spawn.z, yaw: 0, pitch: -0.12 },
     world: { seed, originX: 0, originZ: 0 },
     settings: { ...DEFAULT_SETTINGS },
-    stats: { distance: 0, maxAltitude: spawn.y, seconds: 0 }
+    stats: { distance: 0, maxAltitude: spawn.y, seconds: 0 },
+    progress: { completed: [], xp: 0, unlocked: [] },
+    sky: { time: 0.34, weather: 'clear' },
+    health: 100
   }
 }
 
@@ -73,6 +93,11 @@ export function coerce(raw: unknown, seed: number, spawn: { x: number; y: number
   const world = (rec.world ?? {}) as Record<string, unknown>
   const settings = (rec.settings ?? {}) as Record<string, unknown>
   const stats = (rec.stats ?? {}) as Record<string, unknown>
+  const progress = (rec.progress ?? {}) as Record<string, unknown>
+  const sky = (rec.sky ?? {}) as Record<string, unknown>
+
+  const strings = (v: unknown): string[] =>
+    Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, 32) : []
 
   // A save from a different seed is a different world: keep the settings, drop
   // the position. Silently teleporting into terrain that is not there is worse
@@ -105,7 +130,19 @@ export function coerce(raw: unknown, seed: number, spawn: { x: number; y: number
       distance: Math.max(0, num(stats.distance, 0)),
       maxAltitude: num(stats.maxAltitude, spawn.y),
       seconds: Math.max(0, num(stats.seconds, 0))
-    }
+    },
+    // v1 saves have no progress block: they load as a fresh run, which is the
+    // honest reading of "this save predates progress".
+    progress: {
+      completed: strings(progress.completed),
+      xp: Math.max(0, num(progress.xp, 0)),
+      unlocked: strings(progress.unlocked)
+    },
+    sky: {
+      time: clamp(num(sky.time, 0.34), 0, 1),
+      weather: typeof sky.weather === 'string' ? sky.weather : 'clear'
+    },
+    health: clamp(num(rec.health, 100), 0, 100)
   }
 }
 

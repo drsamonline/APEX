@@ -4,6 +4,16 @@ A running record of what was built, what was measured, and what was learned. New
 
 ---
 
+## 2026-12-03 — Progress survives a reload
+
+**Built.** The save schema goes to v2 and carries what actually matters: finished missions, experience, abilities earned, time of day, weather and health. On boot the run is replayed — missions restored to the right index, abilities re-granted, the clock set to where it was. A v1 save loads as a fresh run, which is the honest reading of "this save predates progress".
+
+**Why.** The save held position and settings but not progress, so a reload put the player back at First Contact with every power locked. The one thing worth persisting was the one thing not persisted.
+
+**Measured.** Complete First Contact → 120 XP, 2 abilities. Save, reload: **completed `[first-contact]`, 120 XP, 2 abilities, active mission "Hold the Line"**.
+
+---
+
 ## 2026-12-03 — Comfort
 
 **Built.**
@@ -246,6 +256,16 @@ The convention is now written down in DECISIONS D15: the figure faces -Z, the ca
 **Measured.** Lead 0.72 m at 60 ms · residual 2.5 × 10⁻⁷ m mean, 4.8 × 10⁻⁷ m max over 10 snapshots and 65 inputs.
 
 **Not built.** A hosted shard and delta world sync. The transport is an interface with one implementation; a WebSocket is one more class.
+
+---
+
+## 2026-12-03 — Progress survives a reload
+
+**Built.** The save schema goes to v2 and carries what actually matters: finished missions, experience, abilities earned, time of day, weather and health. On boot the run is replayed — missions restored to the right index, abilities re-granted, the clock set to where it was. A v1 save loads as a fresh run, which is the honest reading of "this save predates progress".
+
+**Why.** The save held position and settings but not progress, so a reload put the player back at First Contact with every power locked. The one thing worth persisting was the one thing not persisted.
+
+**Measured.** Complete First Contact → 120 XP, 2 abilities. Save, reload: **completed `[first-contact]`, 120 XP, 2 abilities, active mission "Hold the Line"**.
 
 ---
 

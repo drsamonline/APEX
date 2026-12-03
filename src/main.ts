@@ -313,9 +313,39 @@ async function main(): Promise<void> {
   }
   syncStrip()
 
+  const applySave = (loaded: typeof save): void => {
+    missions.restore(loaded.progress)
+    powers.restore(loaded.progress.unlocked)
+    playerHp = loaded.health
+    if (dayNight) dayNight.time = loaded.sky.time
+    weather.set(loaded.sky.weather as WeatherKind)
+    audio.setWeather(loaded.sky.weather)
+  }
+
+  const captureSave = (): typeof save => {
+    save.player = {
+      x: physics.ready ? physics.state.x + originX : save.player.x,
+      y: physics.ready ? physics.state.y : save.player.y,
+      z: physics.ready ? physics.state.z + originZ : save.player.z,
+      yaw: input.yaw,
+      pitch: input.pitch
+    }
+    save.world = { seed: SEED, originX, originZ }
+    save.progress = {
+      completed: [...missions.state.completed],
+      xp: missions.state.xp,
+      unlocked: [...missions.state.unlocked]
+    }
+    save.sky = { time: dayNight ? dayNight.time : 0.34, weather: weather.kind }
+    save.health = playerHp
+    save.stats.seconds += 1
+    return save
+  }
+
   const restart = (): void => {
     SaveSystem.clear()
     save = emptySave(SEED, spawn)
+    applySave(save)
     playerHp = 100
     knockedOut = false
     invulnerable = 0
@@ -704,6 +734,7 @@ async function main(): Promise<void> {
     saveTimer += dt
     if (saveTimer > 15) {
       saveTimer = 0
+      captureSave()
       save.player = {
         x: px + originX,
         y: sceneBundle.player.position.y,
@@ -711,7 +742,6 @@ async function main(): Promise<void> {
         yaw: input.yaw,
         pitch: input.pitch
       }
-      save.world = { seed: SEED, originX, originZ }
       save.settings = { ...save.settings, volume: sfx.volume, muted: sfx.muted }
       save.stats = {
         distance: save.stats.distance + Math.hypot(stateBuf[SVX], stateBuf[SVZ]) * dt * steps,
@@ -828,6 +858,10 @@ async function main(): Promise<void> {
       snapshot: npcs.snapshot(),
       director: { tension: director.tension, spawnRate: director.spawnRate }
     }),
+    save: () => {
+      captureSave()
+      return SaveSystem.write(save)
+    },
     restart: () => {
       restart()
       return true

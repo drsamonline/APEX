@@ -161,6 +161,18 @@ export class MissionRuntime {
     }
   }
 
+  /** Replay a saved run: finished missions, experience, abilities. */
+  restore(progress: { completed: string[]; xp: number; unlocked: string[] }): void {
+    this.state.completed.length = 0
+    this.state.completed.push(...progress.completed.filter((id) => MISSIONS.some((m) => m.id === id)))
+    this.state.xp = progress.xp
+    this.state.unlocked.length = 0
+    this.state.unlocked.push(...progress.unlocked)
+    this.state.index = this.state.completed.length
+    this.state.progress = 0
+    this.state.active = MISSIONS[this.state.index] ?? null
+  }
+
   /** Back to the first mission with nothing earned. */
   reset(): void {
     this.state.index = 0

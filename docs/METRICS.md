@@ -329,6 +329,15 @@ The cost is one extra render pass over the casters, and it buys the depth cue th
 | Damage feedback | visible without a HUD read | red edge vignette, 120 ms | **pass** |
 | NPC stagger | cannot swing while staggered | 0.25–0.8 s by distance, speed × 0.25 | **pass** |
 
+## Persistence
+
+| Gate | Target | Measured | Status |
+| :--- | :--- | :--- | :--- |
+| Progress survives reload | missions, XP, abilities | completed `[first-contact]`, 120 XP, 2 abilities after reload | **pass** |
+| Versioned | old saves load | v1 loads as a fresh run, never throws | **pass** |
+| Untrusted input | every field coerced | numbers clamped, strings filtered, arrays capped at 32 | **pass** |
+| Schema | one key, one version | `apex.save.v1`, `version: 2` | **pass** |
+
 ## The full ledger
 
 | Phase | Metric | Status |

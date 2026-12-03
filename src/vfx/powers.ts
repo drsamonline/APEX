@@ -62,6 +62,14 @@ export class PowerRuntime {
   /** Ability ids that are still locked. Kinetic Blast is always available. */
   private locked = new Set(ABILITIES.filter((a) => a.id !== 'kinetic-blast').map((a) => a.id))
 
+  /** Re-grant the abilities a saved run had earned. */
+  restore(unlocked: string[]): void {
+    this.resetLocks()
+    for (const id of unlocked) this.unlock(id)
+    const first = ABILITIES.findIndex((a) => !this.locked.has(a.id))
+    this.state.selected = first >= 0 ? first : 0
+  }
+
   /** Lock everything but the first ability again. */
   resetLocks(): void {
     this.locked = new Set(ABILITIES.filter((a) => a.id !== 'kinetic-blast').map((a) => a.id))
