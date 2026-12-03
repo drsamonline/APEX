@@ -4,7 +4,7 @@
 
 <!-- visual:start -->
 <p align="center">
-  <img src="assets/readme/card.svg" alt="APEX — A browser-based open-world superpower simulation built on Three.js (WebGPU + TSL), Rust/WASM and Rapier. All eight batches playable." width="100%">
+  <img src="assets/readme/card.svg" alt="APEX — A browser-based open-world superpower simulation built on Three.js (WebGPU + TSL), Rust/WASM and Rapier. Batch 1 of 7 is playable." width="100%">
 </p>
 <!-- visual:end -->
 
