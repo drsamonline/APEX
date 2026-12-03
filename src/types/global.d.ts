@@ -43,6 +43,8 @@ declare global {
       particles: () => { capacity: number; spawned: number }
       cast: (index?: number) => { ability: unknown; reason?: string }
       health: () => { hp: number; knockedOut: boolean }
+      dodges: () => number
+      lastBits: () => number
       powersAvailable: () => { selected: string | null; locked: string[]; unlocked: number }
       marker: () => { visible: boolean }
       scatter: () => { trees: number; rocks: number; builds: number; buildMs: number }

@@ -158,6 +158,8 @@ async function main(): Promise<void> {
   let sinceDamage = 0
   let knockedOut = false
   let dodgeCooldown = 0
+  let dodges = 0
+  let lastBits = 0
   /** Seconds of invulnerability left. A dodge is a commitment, not a shield. */
   let invulnerable = 0
 
@@ -422,6 +424,7 @@ async function main(): Promise<void> {
     // --- fixed-step simulation ---
     const steps = clock.advance(now)
     const bits = input.sample()
+  lastBits = bits
     for (let i = 0; i < steps; i++) {
       const t0 = performance.now()
       sim.tick(bits, input.yaw, FIXED_DT)
@@ -481,6 +484,7 @@ async function main(): Promise<void> {
     dodgeCooldown = Math.max(0, dodgeCooldown - dt)
     invulnerable = Math.max(0, invulnerable - dt)
     if ((bits & INPUT.DODGE) !== 0 && dodgeCooldown === 0 && !knockedOut) {
+      dodges++
       dodgeCooldown = 0.9
       invulnerable = 0.35
       const fx = -Math.sin(input.yaw)
@@ -746,6 +750,8 @@ async function main(): Promise<void> {
       unlocked: powers.abilities.length - powers.lockedIds.length
     }),
     health: () => ({ hp: Math.round(playerHp), knockedOut }),
+    dodges: () => dodges,
+    lastBits: () => lastBits,
     npcs: () => ({
       count: npcs.count,
       alerted: npcs.alerted,

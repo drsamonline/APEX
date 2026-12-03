@@ -158,6 +158,8 @@ function keyToBit(code: string): number {
     case 'KeyC':
     case 'ControlLeft':
       return INPUT.DESCEND
+    case 'KeyX':
+      return INPUT.DODGE
     default:
       return 0
   }

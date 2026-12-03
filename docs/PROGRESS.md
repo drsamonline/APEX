@@ -14,7 +14,13 @@ A running record of what was built, what was measured, and what was learned. New
 - **Damage vignette**: a red edge flash, one DOM element whose opacity is pulsed.
 - **NPC stagger**: anything caught in a blast is staggered for 0.25–0.8 s by distance and cannot swing while staggered; its speed drops to a quarter.
 
-**Found.** The WASM package in `public/wasm` predates the new `push` export on a clean checkout, so the shove was silently dropped. The call is guarded now — a missing push is a missing shove, not a broken frame — and CI rebuilds the module.
+**Found, three layers deep.**
+
+- `KeyX` was never added to `keyToBit`, so the dodge bit never entered the mask. The branch existed and could never run.
+- The WASM package in `public/wasm` predates the new `push` export on a clean checkout, so the shove was silently dropped. The call is guarded now — a missing push is a missing shove, not a broken frame — and CI rebuilds the module.
+- The first test window was shorter than a single frame on this software renderer, so a working dodge looked like a dead one.
+
+**Verified.** `dodges: 1`, mask bit `256` present, and the player lifted 0.9 m off the `push` — the vertical component is the unambiguous proof the shove reached the physics body.
 
 ---
 
@@ -238,7 +244,13 @@ The convention is now written down in DECISIONS D15: the figure faces -Z, the ca
 - **Damage vignette**: a red edge flash, one DOM element whose opacity is pulsed.
 - **NPC stagger**: anything caught in a blast is staggered for 0.25–0.8 s by distance and cannot swing while staggered; its speed drops to a quarter.
 
-**Found.** The WASM package in `public/wasm` predates the new `push` export on a clean checkout, so the shove was silently dropped. The call is guarded now — a missing push is a missing shove, not a broken frame — and CI rebuilds the module.
+**Found, three layers deep.**
+
+- `KeyX` was never added to `keyToBit`, so the dodge bit never entered the mask. The branch existed and could never run.
+- The WASM package in `public/wasm` predates the new `push` export on a clean checkout, so the shove was silently dropped. The call is guarded now — a missing push is a missing shove, not a broken frame — and CI rebuilds the module.
+- The first test window was shorter than a single frame on this software renderer, so a working dodge looked like a dead one.
+
+**Verified.** `dodges: 1`, mask bit `256` present, and the player lifted 0.9 m off the `push` — the vertical component is the unambiguous proof the shove reached the physics body.
 
 ---
 
