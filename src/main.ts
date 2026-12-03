@@ -12,7 +12,7 @@ import type { QueryWorld } from './physics/query-world'
 import { TsCore } from './sim/ts-core'
 import { loadWasmCore } from './sim/wasm-core'
 import { runParityCheck } from './sim/parity'
-import { FIXED_DT, SX, SY, SZ, SVX, SVY, SVZ, SBITS, STATE, STATE_LEN, type SimCore } from './sim/types'
+import { FIXED_DT, INPUT, SX, SY, SZ, SVX, SVY, SVZ, SBITS, STATE, STATE_LEN, type SimCore } from './sim/types'
 import { Metrics } from './metrics/collector'
 import { JitterMeter } from './metrics/jitter'
 import { EffectTimings } from './metrics/effects'
@@ -157,10 +157,27 @@ async function main(): Promise<void> {
   let playerHp = 100
   let sinceDamage = 0
   let knockedOut = false
+  let dodgeCooldown = 0
+  /** Seconds of invulnerability left. A dodge is a commitment, not a shield. */
+  let invulnerable = 0
+
+  const vignette = document.getElementById('vignette')
+  const flashDamage = (): void => {
+    if (!vignette) return
+    vignette.style.opacity = '1'
+    window.setTimeout(() => {
+      if (vignette) vignette.style.opacity = '0'
+    }, 120)
+  }
 
   npcs.onAttack = (damage: number) => {
-    if (knockedOut) return
+    if (knockedOut || invulnerable > 0) return
     playerHp = Math.max(0, playerHp - damage)
+    rig.shake(0.22)
+    flashDamage()
+    // Shoved away from whatever hit you, not towards it.
+    const away = Math.atan2(sceneBundle.player.position.x - 0, sceneBundle.player.position.z - 0)
+    sim.push(Math.sin(away) * 4, 1.6, Math.cos(away) * 4)
     sinceDamage = 0
     sfx.play('hurt')
     if (playerHp <= 0) {
@@ -459,6 +476,20 @@ async function main(): Promise<void> {
       dt
     )
     sfx.setTension(Math.max(tension, sfx.tension * 0.98))
+    // Dodge: a short burst along the current heading, with i-frames and a
+    // cooldown. It is the one defensive move the player has.
+    dodgeCooldown = Math.max(0, dodgeCooldown - dt)
+    invulnerable = Math.max(0, invulnerable - dt)
+    if ((bits & INPUT.DODGE) !== 0 && dodgeCooldown === 0 && !knockedOut) {
+      dodgeCooldown = 0.9
+      invulnerable = 0.35
+      const fx = -Math.sin(input.yaw)
+      const fz = -Math.cos(input.yaw)
+      sim.push(fx * 15, 2.5, fz * 15)
+      sfx.play('whoosh')
+      rig.shake(0.1)
+    }
+
     // Health regenerates only after a few seconds without being hit, so a
     // crowd cannot be out-waited by standing still.
     sinceDamage += dt
@@ -586,6 +617,7 @@ async function main(): Promise<void> {
         npcs: npcs.count,
         alerted: npcs.alerted,
         health: playerHp,
+        dodge: dodgeCooldown,
         tension: Math.round(tension * 100) / 100,
         scatter: `${scatter.stats.trees}t ${scatter.stats.rocks}r`,
         water: `${water.stats.lastMs.toFixed(1)} ms`,

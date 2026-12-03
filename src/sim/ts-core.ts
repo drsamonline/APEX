@@ -131,6 +131,14 @@ export class TsCore implements SimCore {
     }
   }
 
+  /** Add to velocity. Clamped so a shove cannot launch the player into orbit. */
+  push(vx: number, vy: number, vz: number): void {
+    this.vx = Math.max(-40, Math.min(40, this.vx + vx))
+    this.vy = Math.max(-40, Math.min(40, this.vy + vy))
+    this.vz = Math.max(-40, Math.min(40, this.vz + vz))
+    this.grounded = false
+  }
+
   /** Restore a full state from an authoritative snapshot. */
   setState(x: number, y: number, z: number, vx: number, vy: number, vz: number): void {
     this.px = x

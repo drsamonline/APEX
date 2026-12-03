@@ -226,6 +226,15 @@ impl Core {
         }
     }
 
+    /// Add to velocity. A shove from outside the simulation: a hit, a dash, a
+    /// blast wave. Clamped so nothing launches the player into orbit.
+    pub fn push(&mut self, vx: f32, vy: f32, vz: f32) {
+        self.vx = (self.vx + vx).clamp(-40.0, 40.0);
+        self.vy = (self.vy + vy).clamp(-40.0, 40.0);
+        self.vz = (self.vz + vz).clamp(-40.0, 40.0);
+        self.grounded = false;
+    }
+
     /// Restore a full state from an authoritative snapshot. Reconciliation
     /// replays every input after this point, so velocity has to come back too —
     /// position alone would silently change where the player is going.

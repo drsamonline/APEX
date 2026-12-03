@@ -319,6 +319,16 @@ The cost is one extra render pass over the casters, and it buys the depth cue th
 | Routes around obstacles | closes distance without stalling | 7 candidate headings probed 3.5–5 m ahead; distances 4–33 m → **0–29 m** over 22 s at a shoreline | **pass** |
 | Cost | — | 2 height samples + 4 slope samples per NPC per tick | acceptable |
 
+## Combat feel
+
+| Gate | Target | Measured | Status |
+| :--- | :--- | :--- | :--- |
+| Dodge | burst + i-frames + cooldown | 15 m/s, 0.35 s invulnerable, 0.9 s cooldown | **pass** |
+| Player knockback | shoved away from the attacker | `push` on both cores, clamped to ±40 m/s | **pass** |
+| Camera shake | decays, never accumulates | applied after the lerp, ×(1 − dt·6) | **pass** |
+| Damage feedback | visible without a HUD read | red edge vignette, 120 ms | **pass** |
+| NPC stagger | cannot swing while staggered | 0.25–0.8 s by distance, speed × 0.25 | **pass** |
+
 ## The full ledger
 
 | Phase | Metric | Status |

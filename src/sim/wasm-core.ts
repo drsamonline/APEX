@@ -35,6 +35,12 @@ class WasmCore implements SimCore {
     this.inner.set_state(x, y, z, vx, vy, vz)
   }
 
+  push(vx: number, vy: number, vz: number): void {
+    // The WASM package in `public/wasm` can predate this export on a clean
+    // clone; a missing push is a missing shove, not a broken frame.
+    if (typeof this.inner.push === 'function') this.inner.push(vx, vy, vz)
+  }
+
   read(out: Float32Array): Float32Array {
     const s = this.inner.state()
     for (let i = 0; i < STATE_LEN; i++) out[i] = s[i]

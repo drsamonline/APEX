@@ -13,6 +13,7 @@ export class CameraRig {
   distance = 6.8
   minDistance = 1.4
   private currentDistance = 6.8
+  private shakeAmount = 0
   private target = new THREE.Vector3(0, 2, 0)
   private desired = new THREE.Vector3()
   private lookAt = new THREE.Vector3()
@@ -21,6 +22,11 @@ export class CameraRig {
   constructor(aspect: number) {
     this.camera = new THREE.PerspectiveCamera(68, aspect, 0.1, 1200)
     this.camera.position.set(0, 6, 12)
+  }
+
+  /** Kick the camera. Decays on its own; call it on a hit. */
+  shake(amount: number): void {
+    this.shakeAmount = Math.min(0.6, this.shakeAmount + amount)
   }
 
   resize(aspect: number): void {

@@ -16,7 +16,9 @@ export const INPUT = {
   JUMP: 1 << 4,
   SPRINT: 1 << 5,
   FLY: 1 << 6,
-  DESCEND: 1 << 7
+  DESCEND: 1 << 7,
+  /** Dodge / dash. Edge-triggered by the input layer. */
+  DODGE: 1 << 8
 } as const
 
 /** State bitmask. Mirrors `ST_*` in `crates/apex-core/src/lib.rs`. */
@@ -54,6 +56,8 @@ export interface SimCore {
   setPosition(x: number, y: number, z: number): void
   /** Restore a full state from an authoritative snapshot (netcode). */
   setState(x: number, y: number, z: number, vx: number, vy: number, vz: number): void
+  /** Add to velocity — a shove from outside the simulation, e.g. a hit or a dash. */
+  push(vx: number, vy: number, vz: number): void
   /** Write the state block into `out` (length >= STATE_LEN) and return it. */
   read(out: Float32Array): Float32Array
   reset(): void

@@ -36,6 +36,8 @@ interface Npc extends NpcView {
   attackCooldown: number
   /** Seconds since it was last hit, for the flash. */
   hitFlash: number
+  /** Seconds of stagger left; a staggered NPC cannot swing. */
+  stagger: number
 }
 
 const COLOURS = [0xc98f68, 0x7d8fa6, 0xa87f95, 0x6f9b7d]
@@ -150,7 +152,8 @@ export class NpcManager {
         hp: 100,
         downTimer: 0,
         attackCooldown: 0,
-        hitFlash: 0
+        hitFlash: 0,
+        stagger: 0
       })
       colour.setHex(COLOURS[i % COLOURS.length])
       this.mesh.setColorAt(i, colour)
@@ -198,6 +201,7 @@ export class NpcManager {
       // shockwave should hurt, not kill.
       npc.hp -= strength * falloff * 0.035
       npc.hitFlash = 0.25
+      npc.stagger = Math.max(npc.stagger, 0.25 + falloff * 0.55)
       npc.brain.alert = 1
       this.noise = 1
 
@@ -294,7 +298,9 @@ export class NpcManager {
 
       // Retaliation: close enough and alert enough means it swings.
       npc.attackCooldown = Math.max(0, npc.attackCooldown - dt)
-      if (npc.state === NPC_STATE.ATTACK && npc.attackCooldown === 0 && distance < 3.4) {
+      npc.stagger = Math.max(0, npc.stagger - dt)
+      if (npc.stagger > 0) speed *= 0.25
+      if (npc.state === NPC_STATE.ATTACK && npc.attackCooldown === 0 && npc.stagger === 0 && distance < 3.4) {
         npc.attackCooldown = 1.1
         this.onAttack?.(7)
       }

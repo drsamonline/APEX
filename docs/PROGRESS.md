@@ -4,6 +4,20 @@ A running record of what was built, what was measured, and what was learned. New
 
 ---
 
+## 2026-12-03 — Combat feel
+
+**Built.**
+
+- **Dodge** on `X`: a 15 m/s burst along the current heading with 0.35 s of invulnerability and a 0.9 s cooldown. The one defensive move the player has.
+- **Knockback on the player**: a hit shoves you away from the attacker and lifts you slightly, through a new `push` on both simulation cores.
+- **Camera shake** on damage and on a dodge, applied after the camera lerp so it can never accumulate into a permanent offset.
+- **Damage vignette**: a red edge flash, one DOM element whose opacity is pulsed.
+- **NPC stagger**: anything caught in a blast is staggered for 0.25–0.8 s by distance and cannot swing while staggered; its speed drops to a quarter.
+
+**Found.** The WASM package in `public/wasm` predates the new `push` export on a clean checkout, so the shove was silently dropped. The call is guarded now — a missing push is a missing shove, not a broken frame — and CI rebuilds the module.
+
+---
+
 ## 2026-12-03 — Steering
 
 **Built.** Context steering replaces the axis-retry: seven candidate headings probed 3.5–5 m ahead, walkable ones scored by how much closer they get to the player minus a penalty for deviating from the desired direction. A crowd now flows around water instead of stalling at the edge of it.
@@ -211,6 +225,20 @@ The convention is now written down in DECISIONS D15: the figure faces -Z, the ca
 **Measured.** Lead 0.72 m at 60 ms · residual 2.5 × 10⁻⁷ m mean, 4.8 × 10⁻⁷ m max over 10 snapshots and 65 inputs.
 
 **Not built.** A hosted shard and delta world sync. The transport is an interface with one implementation; a WebSocket is one more class.
+
+---
+
+## 2026-12-03 — Combat feel
+
+**Built.**
+
+- **Dodge** on `X`: a 15 m/s burst along the current heading with 0.35 s of invulnerability and a 0.9 s cooldown. The one defensive move the player has.
+- **Knockback on the player**: a hit shoves you away from the attacker and lifts you slightly, through a new `push` on both simulation cores.
+- **Camera shake** on damage and on a dodge, applied after the camera lerp so it can never accumulate into a permanent offset.
+- **Damage vignette**: a red edge flash, one DOM element whose opacity is pulsed.
+- **NPC stagger**: anything caught in a blast is staggered for 0.25–0.8 s by distance and cannot swing while staggered; its speed drops to a quarter.
+
+**Found.** The WASM package in `public/wasm` predates the new `push` export on a clean checkout, so the shove was silently dropped. The call is guarded now — a missing push is a missing shove, not a broken frame — and CI rebuilds the module.
 
 ---
 

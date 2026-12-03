@@ -185,3 +185,14 @@ html, body {
 }
 .is-touch .help { display: none; }
 .is-touch .hud { font-size: 10px; }
+
+/* Damage vignette: a single element whose opacity is pulsed from the loop. */
+#vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0;
+  transition: opacity 220ms ease-out;
+  background: radial-gradient(ellipse at center, transparent 45%, rgba(180, 40, 40, 0.55) 100%);
+}

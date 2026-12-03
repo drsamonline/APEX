@@ -9,7 +9,8 @@
     <link rel="stylesheet" href="./src/style.css" />
   </head>
   <body>
-    <canvas id="viewport"></canvas>
+    <div id="vignette" aria-hidden="true"></div>
+  <canvas id="viewport"></canvas>
 
     <a class="home" href="./index.html" aria-label="Back to the APEX landing page">← APEX</a>
 
@@ -42,12 +43,13 @@
       <div class="hud__row"><span class="k">fft</span><span class="v" id="m-water">—</span></div>
       <div class="hud__row"><span class="k">health</span><span class="v" id="m-health">—</span></div>
       <div class="hud__row"><span class="k">progress</span><span class="v" id="m-xp">—</span></div>
+      <div class="hud__row"><span class="k">dodge</span><span class="v" id="m-dodge">—</span></div>
       <div class="hud__row"><span class="k">net</span><span class="v" id="m-net">—</span></div>
       <div class="hud__bar"><i id="m-bar"></i></div>
     </div>
 
     <div id="help" class="help">
-      <strong>WASD</strong> move · <strong>Space</strong> jump · <strong>Shift</strong> sprint · <strong>F</strong> flight (toggle) · <strong>Space/C</strong> rise/sink while flying · <strong>drag</strong> look · <strong>1–5</strong> power · <strong>click</strong> cast · <strong>Q/E</strong> cycle · <strong>L</strong> quality · <strong>N</strong> weather · <strong>M</strong> mute · <strong>P</strong> profiler · <strong>R</strong> reset
+      <strong>WASD</strong> move · <strong>Space</strong> jump · <strong>Shift</strong> sprint · <strong>X</strong> dodge (i-frames) · <strong>F</strong> flight (toggle) · <strong>Space/C</strong> rise/sink while flying · <strong>drag</strong> look · <strong>1–5</strong> power · <strong>click</strong> cast · <strong>Q/E</strong> cycle · <strong>L</strong> quality · <strong>N</strong> weather · <strong>M</strong> mute · <strong>P</strong> profiler · <strong>R</strong> reset
     </div>
 
     <div id="toast" class="toast" hidden></div>
