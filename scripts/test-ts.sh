@@ -20,6 +20,10 @@ mkdir -p "$OUT"
   src/content/missions.ts \
   src/ai/brain.ts \
   src/audio/sfx.ts \
+  src/core/clock.ts \
+  src/metrics/jitter.ts \
+  src/world/rng.ts \
+  src/core/quality.ts \
   --outDir "$OUT" --module esnext --target es2022 --moduleResolution bundler --skipLibCheck
 find "$OUT" -name '*.js' -exec sed -i -E "s|from '\./([a-zA-Z]+)'|from './\1.js'|g" {} +
 
