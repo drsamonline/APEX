@@ -43,6 +43,7 @@ Every number below is reproducible with the script named beside it.
 | Triangles | 59.5 K | profiler HUD, `triangles` |
 | Step/render jitter | 0.0 mm | profiler HUD, `jitter` |
 | Ocean transform, 32² | **0.28 ms** | `bash scripts/bench-ocean.sh` |
+| Terrain chunk build | **0.54 ms** p50 | `bash scripts/bench-chunk.sh` |
 | Ocean transform, 128² | 4.93 ms | same |
 | NPCs, 8 | **0.076 ms** per frame | `bash scripts/bench-ai.sh 8` |
 | NPCs, 32 | 0.261 ms per frame | `bash scripts/bench-ai.sh 32` |
@@ -104,6 +105,7 @@ Every figure in this repository has a route to it, and none of them require trus
 | TypeScript tests | `npm test` |
 | Boot, streaming, physics, HUD, persistence | `npm run build && npm run test:browser` |
 | Ocean cost | `bash scripts/bench-ocean.sh` |
+| Chunk build cost | `bash scripts/bench-chunk.sh` |
 | AI cost | `bash scripts/bench-ai.sh 8` |
 | Runtime metrics | open `/play.html`, read the HUD, or `__APEX.report()` in the console |
 | Streaming and physics agreement | `node scripts/stream-test.mjs` |

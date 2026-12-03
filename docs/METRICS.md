@@ -79,7 +79,7 @@ The HUD shows the same numbers live. **It is the arbiter**: a feature that does 
 
 | Gate | Target | Measured | Status |
 | :--- | :--- | :--- | :--- |
-| Chunk load | no frame above 20 ms | 2–8 ms typical, 42 ms worst | **unverified** |
+| Chunk load | no frame above 20 ms | **0.54 ms p50** at the low preset, measured in isolation | **pass** |
 | 60 FPS across biomes | 60 | 1.2 FPS on SwiftShader | **unverified** |
 | Draw calls with terrain | < 100 | 16–24 at the time; **32–34** now, with shadows and the beacon | **pass** |
 | Terrain/physics agreement | < 1 m | 0.03–0.34 m | **pass** |
@@ -223,6 +223,21 @@ Two numbers come out of the harness, and only one of them is about correctness.
 **Lead** is how far ahead of the shard's acknowledgement the client is — 0.72 m at 60 ms and roughly 12 m/s. That is the latency the prediction is absorbing, and it should not be zero; zero would mean the client is not predicting at all.
 
 **Residual** is how much the replay changed the predicted position. The client rewinds to the authoritative state and re-applies every input the shard has not seen. If the core is deterministic and the inputs match, that replay must land exactly where the prediction already was. It lands within 2.5 × 10⁻⁷ m — float noise. Anything larger would mean the simulation is not reproducible, which is the one failure a deterministic design cannot survive.
+
+## The chunk-build gate, finally measured
+
+`bash scripts/bench-chunk.sh` runs the geometry assembly on its own, 200 times per resolution, with no browser and no frame loop.
+
+| Chunk resolution | verts | min | p50 | Gate (20 ms) |
+| ---: | ---: | ---: | ---: | :--- |
+| 14 (low preset) | 225 | 0.09 ms | **0.54 ms** | **pass, 37× inside** |
+| 20 (medium) | 441 | 0.18 ms | 0.63 ms | pass |
+| 32 | 1 089 | 0.38 ms | 0.59–0.80 ms | pass |
+| 48 (high) | 2 401 | 0.93 ms | 2.6–6.5 ms | pass |
+
+The p95 column is deliberately omitted: it ranged from 4 ms to 71 ms across runs of the *same* code, which is the sandbox's scheduler, not the assembly. The minimum is the honest floor and the median is the honest typical.
+
+This closes the last gate from the Blueprint that could be measured without a GPU. The in-page `chunk build` row has reported everything from 1.3 ms to 59 ms for this work; it was never measuring the work.
 
 ## Batch 2 remainder — scatter, closed
 

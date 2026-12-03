@@ -14,6 +14,7 @@
     "test:resilience": "node scripts/test-resilience.mjs",
     "bench:ocean": "bash scripts/bench-ocean.sh",
     "bench:ai": "bash scripts/bench-ai.sh",
+    "bench:chunk": "bash scripts/bench-chunk.sh",
     "preview": "vite preview --port 4173",
     "build:wasm": "bash scripts/build-wasm.sh",
     "smoke": "node scripts/smoke.mjs",

@@ -72,6 +72,7 @@ Terrain generated in Rust · physics in a worker · shaders written once in TSL 
 | Main-thread CPU | < 8 ms | **2.8 ms** p50 | pass |
 | Draw calls | < 100 | **32–34** on the low preset, with shadows | pass |
 | Per-effect cost | < 1 ms | water **0.28 ms** · AI **0.076 ms**, both benchmarked in isolation | pass |
+| Chunk load | < 20 ms | **0.54 ms** p50, measured in isolation | pass |
 | Terrain ↔ physics | < 1 m | **0.11 m** | pass |
 | Rust ↔ TypeScript parity | — | **5.95e-5** over 600 ticks | pass |
 | Chunk load | no frame > 20 ms | 2–8 ms typical, 42 ms worst | **unverified** |

@@ -353,7 +353,9 @@ function paddedHeight(padded: Float32Array, n: number, i: number, j: number): nu
   return padded[pj * (n + 2) + pi]
 }
 
-function buildChunkGeometry(
+// Exported for `scripts/bench-chunk.sh`: the geometry assembly is the one hot
+// path in the streamer that cannot be measured from inside the frame loop.
+export function buildChunkGeometry(
   geometry: THREE.BufferGeometry,
   options: TerrainOptions,
   size: number,
