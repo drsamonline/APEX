@@ -191,7 +191,9 @@ function configure(
   renderer.toneMappingExposure = 0.96
   if (renderer.shadowMap) {
     renderer.shadowMap.enabled = shadowMapSize > 0
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap
+    // PCFShadowMap has been soft since r182 and PCFSoftShadowMap now just falls
+    // back to it with a console warning. Say what we mean.
+    renderer.shadowMap.type = THREE.PCFShadowMap
   }
 }
 

@@ -13,7 +13,17 @@ export class CameraRig {
   distance = 8.6
   minDistance = 1.4
   private currentDistance = 6.8
-  private shakeAmount = 0
+  /** Trauma, 0..1. Shake is trauma squared, so a light hit barely moves and a
+   *  heavy one punches. Hits add; they never reset. */
+  private trauma = 0
+  private shakeClock = 0
+  /** Accessibility: 0 disables shake entirely, 1 is full strength. */
+  shakeStrength = 1
+
+  /** Current trauma, for tests and the debug surface. */
+  get traumaNow(): number {
+    return this.trauma
+  }
   private target = new THREE.Vector3(0, 2, 0)
   private desired = new THREE.Vector3()
   private lookAt = new THREE.Vector3()
@@ -29,9 +39,17 @@ export class CameraRig {
     this.distance = Math.min(16, Math.max(3.5, this.distance + delta))
   }
 
-  /** Kick the camera. Decays on its own; call it on a hit. */
+  /**
+   * Kick the camera. Decays on its own; call it on a hit.
+   *
+   * Amounts follow the tiers in `game-craft/game-feel`: 0.10-0.20 for a small
+   * event, 0.30-0.50 for a normal hit, 0.70-1.00 for a blast or a death.
+   */
   shake(amount: number): void {
-    this.shakeAmount = Math.min(0.6, this.shakeAmount + amount)
+    // With reduce-motion on, do not even accumulate: a zero-strength shake that
+    // still reports trauma reads as a bug in the debug surface.
+    if (this.shakeStrength <= 0) return
+    this.trauma = Math.min(1, this.trauma + amount)
   }
 
   resize(aspect: number): void {
@@ -83,6 +101,18 @@ export class CameraRig {
 
     const smooth = 1 - Math.exp(-16 * dt)
     this.camera.position.lerp(this.desired, smooth)
+
+    // Shake is applied after the lerp and never fed back into it, so it cannot
+    // accumulate into a permanent offset. Summed sines at unrelated rates read
+    // as a shove; a random offset every frame reads as static.
+    if (this.trauma > 0) {
+      this.trauma = Math.max(0, this.trauma - 1.4 * dt)
+      const s = this.trauma * this.trauma * this.shakeStrength
+      this.shakeClock += dt * 34
+      this.camera.position.x += 0.34 * s * Math.sin(this.shakeClock * 1.7)
+      this.camera.position.y += 0.26 * s * Math.sin(this.shakeClock * 2.3)
+      this.camera.position.z += 0.34 * s * Math.sin(this.shakeClock * 1.1)
+    }
 
     this.lookAt.set(this.target.x, this.target.y + 1.05, this.target.z)
     this.smoothedLook.lerp(this.lookAt, 1 - Math.exp(-22 * dt))

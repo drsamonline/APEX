@@ -66,6 +66,14 @@ A read-through after the game grew: every number in the README against the build
 
 Two of those were over the 1 ms per-effect gate on this machine — water and AI. Water has since been benchmarked in isolation (`scripts/bench-ocean.sh`) at **0.28 ms**; the 5.3 ms was contention. AI now has one (`scripts/bench-ai.sh`): **0.076 ms per frame** for eight NPCs, 0.261 ms for thirty-two. Both effects pass their gate once measured properly.
 
+## Found by loading the game-feel skill
+
+| Item | Detail |
+| :--- | :--- |
+| Camera shake was dead code | `CameraRig.shake()` set a field nothing read. The apply block had been lost in an edit; no test asserted on the camera, so nothing noticed. Rebuilt as trauma² with summed sines, real-time decay, tiers, and a reduce-motion switch. |
+| Hit-stop did not exist | Added at 0.05–0.07 s, timed in real time so it cannot fail to end, with the newest call owning the restore. |
+| `PCFSoftShadowMap` warning on every boot | It has been an alias for `PCFShadowMap` since r182; the renderer now asks for what it actually gets. |
+
 ## Found by looking, not by testing
 
 | Item | Detail |

@@ -187,6 +187,37 @@ try {
   })
   check('a blast at an NPC reaches the crowd', crowdHit.hit > 0, `${crowdHit.hit} hit, ${crowdHit.downed} down`)
 
+  // --- feel -----------------------------------------------------------------
+  // Trauma is the camera shake's own state: a blast must raise it, and it must
+  // come back to rest on its own or the camera drifts forever.
+  // Read the trauma in the same evaluate as the cast: it decays in about half a
+  // second, so any await between the two measures nothing.
+  const trauma = await (async () => {
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const t = await page.evaluate(() => {
+        const result = window.__APEX.cast(0)
+        return result.ability ? window.__APEX.trauma() : null
+      })
+      if (t !== null) return t
+      await new Promise((r) => setTimeout(r, 1200))
+    }
+    return 0
+  })()
+  await new Promise((r) => setTimeout(r, 6000))
+  const rested = await page.evaluate(() => window.__APEX.trauma())
+  check('a blast shakes the camera', trauma > 0.05, `trauma ${trauma.toFixed(2)}`)
+  check('the shake returns to rest', rested === 0, `trauma ${rested}`)
+
+  const muted = await page.evaluate(() => {
+    window.__APEX.motion(false)
+    const state = window.__APEX.motion()
+    window.__APEX.cast(0)
+    return { state, after: window.__APEX.trauma() }
+  })
+  check('reduce-motion silences the shake', muted.state.shakeStrength === 0 && muted.after === 0,
+    `strength ${muted.state.shakeStrength}, trauma ${muted.after}`)
+  await page.evaluate(() => window.__APEX.motion(true))
+
   // And the cast path itself fires, which is what the wiring is for.
   let blast = null
   for (let attempt = 0; attempt < 10; attempt++) {

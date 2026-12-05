@@ -173,6 +173,25 @@ function fallBackToWebGL2(reason: unknown): boolean {
   return true
 }
 
+/**
+ * Hit-stop: freeze the simulation for a few dozen milliseconds on an impact.
+ *
+ * Timed in real time, not simulated time, or the freeze never ends. Only the
+ * newest call restores, so two hits 30 ms apart do not let the first timer end
+ * the second freeze. Disabled by the reduce-motion setting.
+ */
+let hitStopUntil = 0
+function hitStop(seconds: number): void {
+  if (!motionAllowed) return
+  hitStopUntil = Math.max(hitStopUntil, performance.now() + seconds * 1000)
+}
+
+/**
+ * Reduce-motion. The feel skill is explicit that shake strength and camera
+ * motion are accessibility settings, not a later pass.
+ */
+let motionAllowed = true
+
 const BOOT_START = performance.now()
 let BOOT_DONE = 0
 const params = new URLSearchParams(location.search)
@@ -300,7 +319,9 @@ async function main(): Promise<void> {
   npcs.onAttack = (damage: number) => {
     if (knockedOut || invulnerable > 0) return
     playerHp = Math.max(0, playerHp - damage)
-    rig.shake(0.22)
+    // medium tier: 0.30-0.50 trauma, 0.04-0.06 s stop
+    rig.shake(0.42)
+    hitStop(0.05)
     flashDamage()
     // Shoved away from whatever hit you, not towards it.
     const away = Math.atan2(sceneBundle.player.position.x - 0, sceneBundle.player.position.z - 0)
@@ -372,6 +393,8 @@ async function main(): Promise<void> {
 
   progress(0.9, 'warming up')
   const rig = new CameraRig(canvas.clientWidth / Math.max(1, canvas.clientHeight))
+  motionAllowed = params.get('motion') !== 'off'
+  rig.shakeStrength = motionAllowed ? 1 : 0
   // Post-processing compiles pipelines on first use. On a driver that stalls,
   // that await can sit there forever; bloom is a luxury, not a requirement.
   const post = profile.bloom
@@ -438,6 +461,10 @@ async function main(): Promise<void> {
 
   powers.onBlast = (x, y, z, radius, strength) => {
     npcs.applyBlast(x, y, z, radius, strength)
+    // Large tier: a blast is the loudest thing in the game, so it gets the
+    // biggest shove and a short freeze.
+    rig.shake(0.55)
+    hitStop(0.07)
   }
 
   // Rewards are the progression: a mission is how an ability is earned.
@@ -697,7 +724,11 @@ async function main(): Promise<void> {
     const dt = Math.min(0.1, frameDelta / 1000)
 
     // --- fixed-step simulation ---
-    const steps = clock.advance(now)
+    // The clock is always drained so the accumulator does not bank a huge dt,
+    // but no steps run while a hit-stop is active.
+    const rawSteps = clock.advance(now)
+    const frozen = performance.now() < hitStopUntil
+    const steps = frozen ? 0 : rawSteps
     const bits = input.sample()
   lastBits = bits
     for (let i = 0; i < steps; i++) {
@@ -766,7 +797,7 @@ async function main(): Promise<void> {
       const fz = -Math.cos(input.yaw)
       sim.push(fx * 15, 2.5, fz * 15)
       sfx.play('whoosh')
-      rig.shake(0.1)
+      rig.shake(0.14) // small tier: a dodge is a move, not an impact
     }
 
     // Health regenerates only after a few seconds without being hit, so a
@@ -1105,6 +1136,15 @@ async function main(): Promise<void> {
     blastAt: (x: number, z: number, radius = 6, strength = 4000) =>
       npcs.applyBlast(x, window.__APEX?.physics().y ?? 0, z, radius, strength),
     degraded: () => [...degraded],
+    motion: (on?: boolean) => {
+      if (typeof on === 'boolean') {
+        motionAllowed = on
+        rig.shakeStrength = on ? 1 : 0
+        if (!on) hitStopUntil = 0
+      }
+      return { allowed: motionAllowed, shakeStrength: rig.shakeStrength }
+    },
+    trauma: () => rig.traumaNow,
     endingVisible: () => endingShown,
     showEnding: () => {
       showEnding()

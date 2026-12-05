@@ -81,6 +81,8 @@ declare global {
       save: () => boolean
       blastAt: (x: number, z: number, radius?: number, strength?: number) => { hit: number; downed: number }
       degraded: () => string[]
+      motion: (on?: boolean) => { allowed: boolean; shakeStrength: number }
+      trauma: () => number
       endingVisible: () => boolean
       showEnding: () => boolean
       restart: () => boolean
