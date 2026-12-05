@@ -31,8 +31,9 @@ html, body {
 
 .hud {
   position: fixed;
-  top: 12px;
-  left: 12px;
+  /* Safe area: a notched phone would put the panel under the cutout. */
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  left: calc(12px + env(safe-area-inset-left, 0px));
   min-width: 208px;
   padding: 10px 12px;
   background: var(--panel);
@@ -70,7 +71,12 @@ html, body {
 
 .help {
   position: fixed;
-  bottom: 12px;
+  /* The hint line outgrew the viewport and clipped on both sides. Wrap it and
+     cap it instead of letting it run off the screen. */
+  max-width: 94vw;
+  white-space: normal;
+  text-align: center;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   left: 50%;
   transform: translateX(-50%);
   padding: 7px 14px;
@@ -231,8 +237,8 @@ html, body {
    away. Hidden on wide screens, where the panel is open anyway. */
 .strip {
   position: fixed;
-  top: 10px;
-  left: 10px;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  left: calc(10px + env(safe-area-inset-left, 0px));
   z-index: 6;
   display: none;
   align-items: center;
@@ -242,20 +248,23 @@ html, body {
   border-radius: 6px;
   background: rgba(6, 10, 14, 0.72);
   color: var(--ink, #cfe3ef);
-  font: 500 11px/1.3 'JetBrains Mono', ui-monospace, monospace;
+  font: 500 13px/1.3 'JetBrains Mono', ui-monospace, monospace;
   letter-spacing: 0.02em;
   pointer-events: none;
 }
 .strip__sep { opacity: 0.4; }
 body.hud-collapsed .strip { display: flex; }
 #s-hp { color: #7de0a8; }
+/* Colour alone is not a signal. Low health also loses its digits' weight and
+   gains a marker, so it reads without colour vision. */
 #s-hp.low { color: #ff8a7a; }
+#s-hp.low::before { content: '!'; margin-right: 2px; font-weight: 700; }
 
 /* Ability bar: five slots, always visible, one line of explanation above it. */
 .powers {
   position: fixed;
   left: 50%;
-  bottom: 68px;
+  bottom: calc(68px + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
   z-index: 6;
   display: flex;
@@ -273,7 +282,7 @@ body.hud-collapsed .strip { display: flex; }
   border: 1px solid rgba(120, 160, 180, 0.22);
   border-radius: 5px;
   color: var(--ink, #cfe3ef);
-  font: 500 10px/1.3 'JetBrains Mono', ui-monospace, monospace;
+  font: 500 11px/1.3 'JetBrains Mono', ui-monospace, monospace;
   overflow: hidden;
 }
 .slot__key {
@@ -308,21 +317,21 @@ body.hud-collapsed .strip { display: flex; }
 .power-desc {
   position: fixed;
   left: 50%;
-  bottom: 118px;
+  bottom: calc(132px + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
   z-index: 6;
   padding: 5px 10px;
   border-radius: 6px;
   background: rgba(6, 10, 14, 0.72);
   color: var(--dim, #7d95a5);
-  font: 400 11px/1.4 'JetBrains Mono', ui-monospace, monospace;
+  font: 400 12px/1.4 'JetBrains Mono', ui-monospace, monospace;
   white-space: nowrap;
   pointer-events: none;
 }
 @media (max-width: 760px), (pointer: coarse) {
   .powers { bottom: 150px; gap: 4px; padding: 4px; }
   .slot { width: 58px; font-size: 9px; }
-  .power-desc { bottom: 194px; font-size: 10px; max-width: 92vw; white-space: normal; text-align: center; }
+  .power-desc { bottom: 208px; font-size: 11px; max-width: 92vw; white-space: normal; text-align: center; }
 }
 
 /* End of run. Sits over the world rather than replacing it — you can stay. */

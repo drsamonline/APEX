@@ -66,6 +66,16 @@ A read-through after the game grew: every number in the README against the build
 
 Two of those were over the 1 ms per-effect gate on this machine — water and AI. Water has since been benchmarked in isolation (`scripts/bench-ocean.sh`) at **0.28 ms**; the 5.3 ms was contention. AI now has one (`scripts/bench-ai.sh`): **0.076 ms per frame** for eight NPCs, 0.261 ms for thirty-two. Both effects pass their gate once measured properly.
 
+## Found by loading the game-ui-ux skill
+
+| Item | Detail |
+| :--- | :--- |
+| Hint line overflowed the viewport | 1601 px wide at 1280, clipped on both sides. Now wraps and caps at 94 vw. |
+| Ability description overlapped the bar | Measured at every viewport, then moved above the bar's own top. |
+| No safe-area insets | A notched phone put the health strip under the cutout. `env(safe-area-inset-*)` on every fixed element. |
+| HUD wrote to the DOM every frame | Twenty fields, twice each, sixty times a second, mostly unchanged. Now dirty-checked: 53 % skipped even here. |
+| Colour-only health warning | Low health adds a `!` marker, not just red. |
+
 ## Found by loading the camera-systems skill
 
 | Item | Detail |

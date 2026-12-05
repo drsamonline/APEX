@@ -1154,6 +1154,7 @@ async function main(): Promise<void> {
     // test that depends on where a ray happened to land proves nothing.
     blastAt: (x: number, z: number, radius = 6, strength = 4000) =>
       npcs.applyBlast(x, window.__APEX?.physics().y ?? 0, z, radius, strength),
+    hudWrites: () => ({ written: profiler.writes, skipped: profiler.skips }),
     degraded: () => [...degraded],
     motion: (on?: boolean) => {
       if (typeof on === 'boolean') {

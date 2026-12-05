@@ -142,9 +142,29 @@ export class Profiler {
     }
   }
 
+  /** Last value written per field, so an unchanged reading costs nothing. */
+  private lastWritten = new Map<string, string>()
+  /** Writes that reached the DOM, and writes that did not need to. */
+  writes = 0
+  skips = 0
+
+  /**
+   * Write one HUD field, but only if it changed.
+   *
+   * A HUD that assigns to twenty DOM nodes every frame forces a style
+   * recalculation sixty times a second to display text that mostly did not
+   * change. The fields that move every frame still move; the rest are free.
+   */
   private set(key: string, value: string, cls?: string): void {
     const el = this.fields[key]
     if (!el) return
+    const stamp = `${value}|${cls ?? ''}`
+    if (this.lastWritten.get(key) === stamp) {
+      this.skips++
+      return
+    }
+    this.writes++
+    this.lastWritten.set(key, stamp)
     el.textContent = value
     el.className = `v${cls ? ` ${cls}` : ''}`
   }
