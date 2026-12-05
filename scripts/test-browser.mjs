@@ -242,6 +242,32 @@ try {
   check('exactly one ability is selected', hud.selected === 1, `${hud.selected}`)
   check('the selected ability is described', hud.desc.length > 20, hud.desc.slice(0, 40))
 
+  // --- performance ----------------------------------------------------------
+  // The debug panel formats about twenty fields a frame. On a phone it starts
+  // hidden, so that work must stop entirely rather than updating something
+  // nobody can see.
+  const hudWork = await (async () => {
+    const shown = await page.evaluate(async () => {
+      const a = window.__APEX.hudWrites()
+      await new Promise((r) => setTimeout(r, 2500))
+      const b = window.__APEX.hudWrites()
+      return (b.written + b.skipped) - (a.written + a.skipped)
+    })
+    await page.keyboard.press('KeyH')
+    await new Promise((r) => setTimeout(r, 1200))
+    const hidden = await page.evaluate(async () => {
+      const a = window.__APEX.hudWrites()
+      await new Promise((r) => setTimeout(r, 2500))
+      const b = window.__APEX.hudWrites()
+      return { work: (b.written + b.skipped) - (a.written + a.skipped), visible: window.__APEX.hudVisible() }
+    })
+    await page.keyboard.press('KeyH')
+    return { shown, hidden }
+  })()
+  check('the HUD does work while it is visible', hudWork.shown > 0, `${hudWork.shown} field evaluations`)
+  check('a hidden HUD costs nothing', hudWork.hidden.visible === false && hudWork.hidden.work === 0,
+    `${hudWork.hidden.work} evaluations while hidden`)
+
   // --- perception -----------------------------------------------------------
   // NPCs used to be omniscient: the brain was handed a distance and nothing
   // else, so it chased through hills. Perception is now a range gate plus a

@@ -666,6 +666,11 @@ async function main(): Promise<void> {
   // lags badly on a slow machine and would report a comfortable 60 while the
   // page crawls — the HUD must not flatter us.
   let firstFrameDone = false
+  // One object reused for every per-frame consumer. Six object literals a frame
+  // is six young-generation allocations a frame, and the performance skill's
+  // steady-state target is zero.
+  const playerAt = { x: 0, y: 0, z: 0 }
+  const playerAtXZ = { x: 0, z: 0 }
   const frameDeltas = new Float32Array(30)
   let frameDeltaCursor = 0
   let frameDeltaCount = 0
@@ -800,7 +805,13 @@ async function main(): Promise<void> {
     sceneBundle.player.rotation.y = input.yaw
 
     const playerSpeed = Math.hypot(stateBuf[SVX], stateBuf[SVZ])
-    effects.measure('ai', () => npcs.update(dt, { x: px, y: sceneBundle.player.position.y, z: pz }, playerSpeed))
+    playerAt.x = px
+    playerAt.y = sceneBundle.player.position.y
+    playerAt.z = pz
+    playerAtXZ.x = px + originX
+    playerAtXZ.z = pz + originZ
+
+    effects.measure('ai', () => npcs.update(dt, playerAt, playerSpeed))
     const tension = director.update(
       playerSpeed,
       sceneBundle.player.position.y,
@@ -859,21 +870,21 @@ async function main(): Promise<void> {
     }
 
     // Point the beacon at the active objective, in world coordinates.
-    const objective = missions.objective({ x: px + originX, z: pz + originZ })
+    const objective = missions.objective(playerAtXZ)
     if (objective && objective.x !== null && objective.z !== null) {
       marker?.setTarget(objective.x, objective.z, groundY(objective.x, objective.z))
     } else {
       marker?.setTarget(null, null, 0)
     }
-    marker?.update(dt, { x: px + originX, z: pz + originZ })
+    marker?.update(dt, playerAtXZ)
 
     effects.measure('powers', () => powers.update(dt))
     effects.measure('particles', () => particles?.update(dt))
     effects.measure('sky', () => dayNight?.update(dt))
     effects.measure('weather', () =>
-      weather?.update(dt, { x: px, y: sceneBundle.player.position.y, z: pz })
+      weather?.update(dt, playerAt)
     )
-    effects.measure('water', () => water?.update(dt, { x: px, z: pz }))
+    effects.measure('water', () => water?.update(dt, playerAt))
 
     sceneBundle.character.update(dt, {
       speed: Math.hypot(stateBuf[SVX], stateBuf[SVZ]),
@@ -885,7 +896,7 @@ async function main(): Promise<void> {
     sim.read(stateBuf)
     audio.update(
       dt,
-      { x: px, y: sceneBundle.player.position.y, z: pz },
+      playerAt,
       { x: stateBuf[SVX], y: stateBuf[SVY], z: stateBuf[SVZ] },
       stateBuf[SBITS],
       input.yaw
@@ -981,7 +992,7 @@ async function main(): Promise<void> {
         hpEl.classList.toggle('low', playerHp <= 30)
       }
       if (objEl) {
-        const o = missions.objective({ x: px + originX, z: pz + originZ })
+        const o = missions.objective(playerAtXZ)
         objEl.textContent = o
           ? `${o.title}${o.distance !== null ? ` ${Math.round(o.distance)} m` : ''}`
           : 'complete'
@@ -989,7 +1000,7 @@ async function main(): Promise<void> {
       if (powEl) powEl.textContent = powers.abilities[powers.state.selected]?.short ?? '—'
     }
 
-    profiler.update(
+    if (hudVisible) profiler.update(
       {
         backend: bundle.backend,
         core: sim.backend,
@@ -1014,7 +1025,7 @@ async function main(): Promise<void> {
         particles: particles?.spawned ?? 0,
         phase: `${dayNight ? dayNight.moment : 'day'} · ${weather?.kind ?? 'clear'}`,
         objective: (() => {
-          const o = missions.objective({ x: px + originX, z: pz + originZ })
+          const o = missions.objective(playerAtXZ)
           if (!o) return 'all missions complete'
           const where = o.distance !== null ? ` · ${Math.round(o.distance)} m` : ` · ${Math.round(o.progress * 100)}%`
           return `${o.title}${where}`
