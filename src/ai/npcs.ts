@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { Brain, INTENT, NPC_STATE } from './brain'
+import { Rng } from '../world/rng'
 
 /**
  * NPCs.
@@ -144,7 +145,21 @@ export class NpcManager {
   /** How far an NPC can notice anything at all, metres. */
   sightRange = 48
 
-  constructor(count: number, groundY: (x: number, z: number) => number, centre: { x: number; z: number }) {
+  /**
+   * Seeded placement.
+   *
+   * The crowd's layout is part of the world: the same seed must produce the
+   * same crowd, or two players with one seed walk into different towns.
+   */
+  private rng: Rng
+
+  constructor(
+    count: number,
+    groundY: (x: number, z: number) => number,
+    centre: { x: number; z: number },
+    seed = 0xa9e7
+  ) {
+    this.rng = new Rng(seed)
     this.groundY = groundY
     this.mesh = new THREE.InstancedMesh(buildFigure(), figureMaterial(), count)
     this.mesh.name = 'npcs'
@@ -155,24 +170,24 @@ export class NpcManager {
 
     const colour = new THREE.Color()
     for (let i = 0; i < count; i++) {
-      const angle = (i / count) * Math.PI * 2 + Math.random() * 0.4
-      const radius = 9 + Math.random() * 30
+      const angle = (i / count) * Math.PI * 2 + this.rng.next() * 0.4
+      const radius = 9 + this.rng.next() * 30
       const x = centre.x + Math.cos(angle) * radius
       const z = centre.z + Math.sin(angle) * radius
       this.npcs.push({
         x,
         z,
         y: groundY(x, z),
-        heading: Math.random() * Math.PI * 2,
+        heading: this.rng.next() * Math.PI * 2,
         state: NPC_STATE.PATROL,
         alert: 0,
         brain: new Brain(0x51f0 + i * 7919),
-        speed: 1.6 + Math.random() * 0.8,
+        speed: 1.6 + this.rng.next() * 0.8,
         homeX: x,
         homeZ: z,
         vx: 0,
         vz: 0,
-        gait: Math.random() * Math.PI * 2,
+        gait: this.rng.next() * Math.PI * 2,
         hp: 100,
         downTimer: 0,
         attackCooldown: 0,
@@ -394,8 +409,8 @@ export class NpcManager {
     let placed = 0
     for (const npc of this.npcs) {
       for (let attempt = 0; attempt < 24; attempt++) {
-        const a = Math.random() * Math.PI * 2
-        const r = 9 + Math.random() * 30
+        const a = this.rng.next() * Math.PI * 2
+        const r = 9 + this.rng.next() * 30
         const x = centreX + Math.cos(a) * r
         const z = centreZ + Math.sin(a) * r
         if (!this.walkable(x, z)) continue

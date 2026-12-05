@@ -25,6 +25,7 @@ mkdir -p "$OUT"
   src/sim/types.ts \
   src/metrics/jitter.ts \
   src/world/rng.ts \
+  src/world/heightmap.ts \
   src/core/quality.ts \
   src/render/character.ts \
   src/vfx/powers.ts \
