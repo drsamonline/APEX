@@ -23,6 +23,14 @@ export interface Mission {
   title: string
   brief: string
   triggers: Trigger[]
+  /**
+   * Abilities the trigger assumes the player already has.
+   *
+   * The soft-lock guard: a mission whose trigger needs an ability that is only
+   * granted *by* completing it can never be finished. Listing the assumption
+   * makes it checkable instead of remembered.
+   */
+  requires?: string[]
   reward: { xp: number; unlock?: string }
 }
 
@@ -56,6 +64,7 @@ export const MISSIONS: Mission[] = [
     title: 'Clear the Square',
     brief: 'Knock out three of them. They get back up, so be quick.',
     triggers: [{ kind: 'defeat-count', count: 3 }],
+    requires: ['kinetic-blast'],
     reward: { xp: 380, unlock: 'telekinesis' }
   },
   {
@@ -63,6 +72,7 @@ export const MISSIONS: Mission[] = [
     title: 'Draw Them Out',
     brief: 'Get six of them looking for you at once.',
     triggers: [{ kind: 'alert-npcs', count: 6 }],
+    requires: ['kinetic-blast'],
     reward: { xp: 420 }
   }
 ]
