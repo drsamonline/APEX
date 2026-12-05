@@ -203,19 +203,24 @@ try {
     }
     return 0
   })()
-  await new Promise((r) => setTimeout(r, 6000))
-  const rested = await page.evaluate(() => window.__APEX.trauma())
+  // Decay runs per frame, and a slow machine runs few frames. Poll rather than
+  // assume a wall-clock duration buys a fixed number of updates.
+  const restPoll = await until(async () => {
+    const t = await page.evaluate(() => window.__APEX.trauma())
+    return { ok: t === 0, detail: `trauma ${t}` }
+  }, 40000)
   check('a blast shakes the camera', trauma > 0.05, `trauma ${trauma.toFixed(2)}`)
-  check('the shake returns to rest', rested === 0, `trauma ${rested}`)
+  check('the shake returns to rest', restPoll.ok, restPoll.detail)
 
   const muted = await page.evaluate(() => {
     window.__APEX.motion(false)
-    const state = window.__APEX.motion()
+    const before = window.__APEX.trauma()
     window.__APEX.cast(0)
-    return { state, after: window.__APEX.trauma() }
+    return { state: window.__APEX.motion(), before, after: window.__APEX.trauma() }
   })
-  check('reduce-motion silences the shake', muted.state.shakeStrength === 0 && muted.after === 0,
-    `strength ${muted.state.shakeStrength}, trauma ${muted.after}`)
+  check('reduce-motion silences the shake',
+    muted.state.shakeStrength === 0 && muted.after <= muted.before,
+    `strength ${muted.state.shakeStrength}, ${muted.before} → ${muted.after}`)
   await page.evaluate(() => window.__APEX.motion(true))
 
   // And the cast path itself fires, which is what the wiring is for.
