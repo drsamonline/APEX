@@ -334,6 +334,9 @@ async function main(): Promise<void> {
       toast('you went down — respawning')
       window.setTimeout(() => {
         physics.teleport(spawn.x, spawn.z)
+        // Without the snap the smoothed camera flies the length of the map
+        // back to the spawn point instead of arriving there.
+        rig.snap()
         playerHp = 100
         knockedOut = false
         firstSync = true
@@ -581,6 +584,7 @@ async function main(): Promise<void> {
     powers.resetLocks()
     npcs.relocate(spawn.x, spawn.z)
     physics.teleport(spawn.x, spawn.z)
+    rig.snap()
     firstSync = true
     toast('run restarted')
     sfx.play('toggle')
@@ -867,7 +871,17 @@ async function main(): Promise<void> {
       input.yaw
     )
 
-    rig.update(px, sceneBundle.player.position.y, pz, input.yaw, input.pitch, dt, query)
+    rig.update(
+      px,
+      sceneBundle.player.position.y,
+      pz,
+      input.yaw,
+      input.pitch,
+      dt,
+      query,
+      stateBuf[SVX],
+      stateBuf[SVZ]
+    )
 
     // The shadow camera follows the player, so the map stays tight.
     if (profile.shadowMapSize > 0) {
@@ -1057,7 +1071,12 @@ async function main(): Promise<void> {
     benchChunks: (n?: number) => streamer.benchBuild(n),
     heightAt: (x: number, z: number) => terrainSource.height(SEED, x, z),
     origin: () => ({ x: originX, z: originZ, rebases }),
-    teleport: (x: number, z: number, y?: number) => physics.teleport(x, z, y),
+    teleport: (x: number, z: number, y?: number) => {
+      physics.teleport(x, z, y)
+      // The camera is smoothed; without this it flies across the level instead
+      // of arriving.
+      rig.snap()
+    },
     rebaseNow: () => applyRebase(sceneBundle.player.position.x, sceneBundle.player.position.z),
     report: () => metrics.summary(),
     state: () => {
@@ -1145,6 +1164,17 @@ async function main(): Promise<void> {
       return { allowed: motionAllowed, shakeStrength: rig.shakeStrength }
     },
     trauma: () => rig.traumaNow,
+    cameraInfo: () => {
+      const c = rig.camera.position
+      const p = physics.state
+      return {
+        x: +c.x.toFixed(2),
+        y: +c.y.toFixed(2),
+        z: +c.z.toFixed(2),
+        distanceFromPlayer: +Math.hypot(c.x - p.x, c.z - p.z).toFixed(2),
+        pitch: +input.pitch.toFixed(3)
+      }
+    },
     endingVisible: () => endingShown,
     showEnding: () => {
       showEnding()

@@ -28,10 +28,30 @@ export class CameraRig {
   private desired = new THREE.Vector3()
   private lookAt = new THREE.Vector3()
   private smoothedLook = new THREE.Vector3(0, 1.2, 0)
+  /** Eased lead, so a direction flip does not whip the camera. */
+  private lead = new THREE.Vector3()
+  /** Set by snap(); consumed by the next update, which has a fresh target. */
+  private needsSnap = false
+  private lastTargetX = Number.NaN
+  private lastTargetZ = Number.NaN
 
   constructor(aspect: number) {
     this.camera = new THREE.PerspectiveCamera(68, aspect, 0.1, 1200)
     this.camera.position.set(0, 6, 12)
+  }
+
+  /**
+   * Hard-cut the smoothing state.
+   *
+   * A smoothed camera that is teleported whips across the whole level instead of
+   * arriving. Reset it and the cut is invisible.
+   */
+  snap(): void {
+    // Only raise a flag: the target here is still last frame's, so cutting to it
+    // would put the camera where the player used to be. The next update has the
+    // real target and cuts there instead.
+    this.needsSnap = true
+    this.lead.set(0, 0, 0)
   }
 
   /** Mouse wheel / pinch: pull the camera in or push it out. */
@@ -64,9 +84,26 @@ export class CameraRig {
     yaw: number,
     pitch: number,
     dt: number,
-    query?: QueryWorld
+    query?: QueryWorld,
+    vx = 0,
+    vz = 0
   ): void {
-    this.target.set(playerX, playerY, playerZ)
+    // Look-ahead: aim where the player is going, not where they are. Eased, so
+    // a direction flip settles instead of snapping the framing sideways.
+    const speed = Math.hypot(vx, vz)
+    const leadScale = speed > 0.5 ? Math.min(2.6, speed * 0.16) / speed : 0
+    this.lead.x += (vx * leadScale - this.lead.x) * (1 - Math.exp(-3.5 * dt))
+    this.lead.z += (vz * leadScale - this.lead.z) * (1 - Math.exp(-3.5 * dt))
+
+    const jump = Math.hypot(playerX - this.lastTargetX, playerZ - this.lastTargetZ)
+    this.lastTargetX = playerX
+    this.lastTargetZ = playerZ
+    // A jump this large is a teleport, a respawn or an origin rebase, never a
+    // player walking. Cut instead of smoothing, or the camera flies the whole
+    // distance and the player watches the level scroll past.
+    if (jump > 12) this.needsSnap = true
+
+    this.target.set(playerX + this.lead.x, playerY, playerZ + this.lead.z)
 
     const cp = Math.cos(pitch)
     const sp = Math.sin(pitch)
@@ -100,7 +137,13 @@ export class CameraRig {
     )
 
     const smooth = 1 - Math.exp(-16 * dt)
-    this.camera.position.lerp(this.desired, smooth)
+    if (this.needsSnap) {
+      this.currentDistance = this.distance
+      this.camera.position.copy(this.desired)
+      this.needsSnap = false
+    } else {
+      this.camera.position.lerp(this.desired, smooth)
+    }
 
     // Shake is applied after the lerp and never fed back into it, so it cannot
     // accumulate into a permanent offset. Summed sines at unrelated rates read

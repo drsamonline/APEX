@@ -242,6 +242,20 @@ try {
   check('exactly one ability is selected', hud.selected === 1, `${hud.selected}`)
   check('the selected ability is described', hud.desc.length > 20, hud.desc.slice(0, 40))
 
+  // --- camera ---------------------------------------------------------------
+  // A smoothed camera that is teleported whips across the level instead of
+  // arriving. The rig cuts on a position discontinuity; this proves it.
+  const cameraJump = await (async () => {
+    const before = await page.evaluate(() => window.__APEX.cameraInfo())
+    await page.evaluate(() => window.__APEX.teleport(900, 900))
+    await new Promise((r) => setTimeout(r, 3000))
+    const after = await page.evaluate(() => window.__APEX.cameraInfo())
+    return { before, after }
+  })()
+  check('the camera arrives with the player after a teleport',
+    cameraJump.after.distanceFromPlayer < 14,
+    `${cameraJump.before.distanceFromPlayer} m → ${cameraJump.after.distanceFromPlayer} m`)
+
   // --- persistence ----------------------------------------------------------
   await page.evaluate(() => window.__APEX.save())
   await page.reload({ waitUntil: 'load' })

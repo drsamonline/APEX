@@ -66,6 +66,14 @@ A read-through after the game grew: every number in the README against the build
 
 Two of those were over the 1 ms per-effect gate on this machine — water and AI. Water has since been benchmarked in isolation (`scripts/bench-ocean.sh`) at **0.28 ms**; the 5.3 ms was contention. AI now has one (`scripts/bench-ai.sh`): **0.076 ms per frame** for eight NPCs, 0.261 ms for thirty-two. Both effects pass their gate once measured properly.
 
+## Found by loading the camera-systems skill
+
+| Item | Detail |
+| :--- | :--- |
+| Pitch clamp was symmetric at ±87° | An orbit should allow −80° down and only +45° up, or it tips over the player's head. Now asymmetric. |
+| No slingshot reset | Teleporting or respawning dragged the smoothed camera across the level. The rig now cuts on any target jump over 12 m — which covers teleports, respawns and origin rebases alike. |
+| No look-ahead | The camera framed where the player was, not where they were going. Added, eased, capped at 2.6 m. |
+
 ## Found by loading the game-feel skill
 
 | Item | Detail |

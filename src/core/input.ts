@@ -5,6 +5,11 @@ import { INPUT } from '../sim/types'
  * the yaw/pitch the camera uses. No allocation in the hot path: the mask is a
  * single number rebuilt each frame.
  */
+/** Orbit limits, radians. Negative pitch raises the camera, so PITCH_DOWN is
+ *  the steepest look-down and PITCH_UP the steepest look-up. */
+const PITCH_DOWN = -1.396 // -80 degrees
+const PITCH_UP = 0.785 // +45 degrees
+
 export class InputState {
   yaw = 0
   pitch = -0.12
@@ -46,9 +51,9 @@ export class InputState {
     if (!this.pointerLocked) return
     this.yaw -= e.movementX * 0.0022
     this.pitch -= e.movementY * 0.0019
-    const limit = Math.PI / 2 - 0.05
-    if (this.pitch > limit) this.pitch = limit
-    if (this.pitch < -limit) this.pitch = -limit
+    // Asymmetric on purpose: an orbit may look well down (negative pitch lifts
+    // the camera) but only 45 degrees up, or it tips over the player's head.
+    this.pitch = Math.min(PITCH_UP, Math.max(PITCH_DOWN, this.pitch))
   }
 
   private onClick = (): void => {
