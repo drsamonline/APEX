@@ -52,7 +52,7 @@ Every number below is reproducible with the script named beside it.
 | Reconciliation residual | 2.5 × 10⁻⁷ m | `__APEX.net()` with `?net=1` |
 | Cold start | 1.7 s desktop | profiler HUD, `boot` |
 | Rust tests | 23 | CI, or `cargo test` |
-| TypeScript tests | 85 | `npm test` |
+| TypeScript tests | 87 | `npm test` |
 | Browser integration tests | 29 | `npm run test:browser` (needs Chrome) |
 | Mission progression | 5 | `npm run test:progression` — passes in CI; slow on a software rasteriser |
 | Resilience | 8 | `npm run test:resilience` — blocked storage, missing WASM, no WebGL |

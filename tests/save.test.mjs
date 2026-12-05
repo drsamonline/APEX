@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { coerce, emptySave, DEFAULT_SETTINGS, SAVE_VERSION } from '../.test-build/core/save.js'
+import { coerce, emptySave, DEFAULT_SETTINGS, SAVE_VERSION, SaveSystem } from '../.test-build/core/save.js'
 
 const spawn = { x: 1, y: 24, z: 2 }
 
@@ -64,4 +64,64 @@ test('emptySave starts at the spawn with full health', () => {
   assert.equal(save.health, 100)
   assert.deepEqual(save.progress.completed, [])
   assert.equal(save.player.x, spawn.x)
+})
+
+test('a save from a newer build is refused, not half-loaded', () => {
+  // The skill's check: a newer save carries fields this build does not
+  // understand. Loading it half-way is worse than refusing it — the player
+  // keeps their progress if they go back to the newer build.
+  const store = new Map()
+  globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, v),
+    removeItem: (k) => store.delete(k),
+    clear: () => store.clear()
+  }
+
+  const newer = { ...emptySave(7, spawn), version: SAVE_VERSION + 1 }
+  store.set('apex.save', JSON.stringify(newer))
+  const refused = SaveSystem.read(7, spawn)
+  assert.equal(refused, null, 'a newer save must not load')
+  assert.equal(SaveSystem.lastLoadTooNew, true, 'and the caller must be told why')
+
+  const current = emptySave(7, spawn)
+  current.health = 55
+  store.set('apex.save', JSON.stringify(current))
+  const loaded = SaveSystem.read(7, spawn)
+  assert.ok(loaded, 'a current save must load')
+  assert.equal(loaded.health, 55)
+  assert.equal(SaveSystem.lastLoadTooNew, false)
+
+  delete globalThis.localStorage
+})
+
+test('random garbage never produces an invalid save', () => {
+  // Fuzz: 200 payloads of the wrong shape. None may throw, none may yield a
+  // non-finite number or an out-of-range value.
+  const rnd = (n) => Math.floor(Math.random() * n)
+  const junk = () => {
+    const pool = [null, undefined, 0, -1, 1e308, NaN, Infinity, '', 'x', [], {}, true, false]
+    const pick = () => pool[rnd(pool.length)]
+    return {
+      version: pick(),
+      player: { x: pick(), y: pick(), z: pick(), yaw: pick(), pitch: pick() },
+      world: { seed: pick(), originX: pick(), originZ: pick() },
+      settings: { volume: pick(), muted: pick(), sensitivity: pick(), invertY: pick() },
+      stats: { distance: pick(), maxAltitude: pick(), seconds: pick() },
+      progress: { completed: pick(), xp: pick(), unlocked: pick() },
+      sky: { time: pick(), weather: pick() },
+      health: pick()
+    }
+  }
+  for (let i = 0; i < 200; i++) {
+    const save = coerce(junk(), 7, spawn)
+    for (const value of [save.player.x, save.player.y, save.player.z, save.player.yaw, save.player.pitch,
+      save.settings.volume, save.settings.sensitivity, save.stats.distance, save.stats.seconds,
+      save.progress.xp, save.sky.time, save.health]) {
+      assert.ok(Number.isFinite(value), `non-finite value in fuzz round ${i}`)
+    }
+    assert.ok(save.health >= 0 && save.health <= 100, `health ${save.health}`)
+    assert.ok(save.sky.time >= 0 && save.sky.time <= 1, `time ${save.sky.time}`)
+    assert.ok(Array.isArray(save.progress.completed), 'completed is not an array')
+  }
 })

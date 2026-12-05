@@ -149,6 +149,8 @@ export function coerce(raw: unknown, seed: number, spawn: { x: number; y: number
 export class SaveSystem {
   /** True when the last read found something it could not parse. */
   static lastLoadFailed = false
+  /** True when the save on disk came from a newer build and was refused. */
+  static lastLoadTooNew = false
 
   static has(): boolean {
     try {
@@ -170,6 +172,7 @@ export class SaveSystem {
 
   static read(seed: number, spawn: { x: number; y: number; z: number }): SaveData | null {
     this.lastLoadFailed = false
+    this.lastLoadTooNew = false
     let raw: string | null = null
     try {
       raw = localStorage.getItem(SAVE_KEY)
@@ -178,7 +181,17 @@ export class SaveSystem {
     }
     if (!raw) return null
     try {
-      return coerce(JSON.parse(raw), seed, spawn)
+      const parsed = JSON.parse(raw) as { version?: unknown } | null
+      // A save from a newer build carries fields this one does not understand.
+      // Loading it half-way is worse than refusing it: the player keeps their
+      // progress if they go back to the newer build.
+      const version = typeof parsed?.version === 'number' ? parsed.version : 0
+      if (version > SAVE_VERSION) {
+        this.lastLoadTooNew = true
+        console.warn(`[apex] save is version ${version}, this build writes ${SAVE_VERSION} — refusing to load it`)
+        return null
+      }
+      return coerce(parsed, seed, spawn)
     } catch {
       this.lastLoadFailed = true
       return null

@@ -619,6 +619,10 @@ async function main(): Promise<void> {
   // Restore where the player was, in world coordinates: the origin rebase moves
   // the frame underneath them, so origin-relative numbers would be wrong here.
   let save = SaveSystem.read(SEED, physics.spawn) ?? emptySave(SEED, physics.spawn)
+  if (SaveSystem.lastLoadTooNew) {
+    // Say it out loud. Silently starting fresh would look like lost progress.
+    toast('this save is from a newer build — starting fresh, your old save is untouched')
+  }
   if (save.player.x !== physics.spawn.x || save.player.z !== physics.spawn.z) {
     physics.teleport(save.player.x, save.player.z)
     input.yaw = save.player.yaw
