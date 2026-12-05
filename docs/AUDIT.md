@@ -66,6 +66,12 @@ A read-through after the game grew: every number in the README against the build
 
 Two of those were over the 1 ms per-effect gate on this machine — water and AI. Water has since been benchmarked in isolation (`scripts/bench-ocean.sh`) at **0.28 ms**; the 5.3 ms was contention. AI now has one (`scripts/bench-ai.sh`): **0.076 ms per frame** for eight NPCs, 0.261 ms for thirty-two. Both effects pass their gate once measured properly.
 
+## Found by loading the shader-programming skill
+
+| Item | Detail |
+| :--- | :--- |
+| Two reversed `smoothstep` edges | `materials.ts` used `smoothstep(0.78, 0.5, ny)` and `water.ts` used `smoothstep(0.92, 0.75, ny)`. GLSL leaves that undefined when `e0 >= e1`. SwiftShader here implements it permissively; a real driver need not, which makes this the most likely difference between the build environment and the machine reporting problems. Both rewritten as `1 - smoothstep(lo, hi, x)`. |
+
 ## Found by loading the input-systems skill
 
 | Item | Detail |

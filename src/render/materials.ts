@@ -129,7 +129,10 @@ async function buildTslTerrain(): Promise<THREE.Material> {
   colour = T.mix(colour, snow, T.smoothstep(120.0, 140.0, y))
 
   // Flat-up normals are 1. Anything under ~0.6 is a cliff: rock.
-  const steep = T.smoothstep(0.78, 0.5, ny)
+  // Steep faces get rock. Written as 1 - smoothstep(0.5, 0.78) rather than
+  // smoothstep(0.78, 0.5): reversed edges are undefined in GLSL and behave
+  // differently between drivers.
+  const steep = T.float(1).sub(T.smoothstep(0.5, 0.78, ny))
   colour = T.mix(colour, rock, steep)
 
   // A little large-scale variation so a hillside is not one flat colour.

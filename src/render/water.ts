@@ -203,7 +203,9 @@ async function buildTslWater(): Promise<THREE.Material> {
   // is lower, and the crests are what foam.
   const body = T.mix(deep, shallow, T.smoothstep(-2.4, 1.2, y))
   const crest = T.smoothstep(1.3, 2.4, y)
-  const steep = T.smoothstep(0.92, 0.75, ny)
+  // Foam on steep water. Same reason as the terrain: reversed smoothstep edges
+  // are undefined, so invert with a subtraction instead.
+  const steep = T.float(1).sub(T.smoothstep(0.75, 0.92, ny))
 
   material.colorNode = T.mix(body, foam, crest.mul(0.5).add(steep.mul(0.25)))
   material.emissiveNode = T.vec3(0.01, 0.04, 0.055).mul(T.smoothstep(0.0, 1.8, y))
