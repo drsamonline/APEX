@@ -75,7 +75,7 @@ declare global {
         standing: number
         knockedOut: number
         states: number[]
-        snapshot: { centre: { x: number; z: number }; npcs: Array<{ x: number; z: number; y: number }> }
+        snapshot: { centre: { x: number; z: number }; npcs: Array<{ x: number; z: number; y: number; canSee: boolean }> }
         director: { tension: number; spawnRate: number }
       }
       save: () => boolean

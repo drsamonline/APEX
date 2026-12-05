@@ -40,6 +40,10 @@ interface Npc extends NpcView {
   stagger: number
   /** Ticks until this NPC re-plans its heading. Staggered across the crowd. */
   steerTimer: number
+  /** Whether the player is in sight, not merely in range. */
+  canSee: boolean
+  /** Ticks until this NPC re-checks its line of sight. */
+  sightTimer: number
 }
 
 const COLOURS = [0xc98f68, 0x7d8fa6, 0xa87f95, 0x6f9b7d]
@@ -128,6 +132,18 @@ export class NpcManager {
   private downed = 0
   private centre = { x: 0, z: 0 }
 
+  /**
+   * Line of sight, supplied by the caller.
+   *
+   * Without it the brain is omniscient: it is handed a distance and nothing
+   * else, so an NPC chases the player through a hill. One ray per NPC, every
+   * third tick, staggered — the skill's "cheap to expensive" order.
+   */
+  sightTest: ((x: number, z: number) => boolean) | null = null
+
+  /** How far an NPC can notice anything at all, metres. */
+  sightRange = 48
+
   constructor(count: number, groundY: (x: number, z: number) => number, centre: { x: number; z: number }) {
     this.groundY = groundY
     this.mesh = new THREE.InstancedMesh(buildFigure(), figureMaterial(), count)
@@ -162,7 +178,9 @@ export class NpcManager {
         attackCooldown: 0,
         hitFlash: 0,
         stagger: 0,
-        steerTimer: i % 4
+        steerTimer: i % 4,
+        canSee: true,
+        sightTimer: i % 3
       })
       colour.setHex(COLOURS[i % COLOURS.length])
       this.mesh.setColorAt(i, colour)
@@ -234,6 +252,18 @@ export class NpcManager {
       const dz = player.z - npc.z
       const distance = Math.hypot(dx, dz)
 
+      // Perception before decision: a target beyond sight is not a target.
+      if (this.sightTest && distance < this.sightRange) {
+        npc.sightTimer--
+        if (npc.sightTimer <= 0) {
+          npc.sightTimer = 3
+          npc.canSee = this.sightTest(npc.x, npc.z)
+        }
+      } else {
+        npc.canSee = distance < this.sightRange && !this.sightTest
+      }
+      const perceived = npc.canSee ? distance : Number.POSITIVE_INFINITY
+
       // Down and out: no decisions, no movement, back on their feet in a while.
       if (npc.downTimer > 0) {
         npc.downTimer -= dt
@@ -258,7 +288,7 @@ export class NpcManager {
         continue
       }
 
-      const intent = npc.brain.tick(distance, playerSpeed, this.noise, dt)
+      const intent = npc.brain.tick(perceived, playerSpeed, this.noise, dt)
       npc.state = npc.brain.state
       npc.alert = npc.brain.alert
 
@@ -315,7 +345,7 @@ export class NpcManager {
       npc.attackCooldown = Math.max(0, npc.attackCooldown - dt)
       npc.stagger = Math.max(0, npc.stagger - dt)
       if (npc.stagger > 0) speed *= 0.25
-      if (npc.state === NPC_STATE.ATTACK && npc.attackCooldown === 0 && npc.stagger === 0 && distance < 3.4) {
+      if (npc.state === NPC_STATE.ATTACK && npc.attackCooldown === 0 && npc.stagger === 0 && perceived < 3.4) {
         npc.attackCooldown = 1.1
         this.onAttack?.(7)
       }
@@ -395,10 +425,18 @@ export class NpcManager {
   }
 
   /** Positions and the crowd centre, for the debug surface. */
-  snapshot(): { centre: { x: number; z: number }; npcs: Array<{ x: number; z: number; y: number }> } {
+  snapshot(): {
+    centre: { x: number; z: number }
+    npcs: Array<{ x: number; z: number; y: number; canSee: boolean }>
+  } {
     return {
       centre: { x: this.centre.x, z: this.centre.z },
-      npcs: this.npcs.map((n) => ({ x: Math.round(n.x), z: Math.round(n.z), y: +n.y.toFixed(1) }))
+      npcs: this.npcs.map((n) => ({
+        x: Math.round(n.x),
+        z: Math.round(n.z),
+        y: +n.y.toFixed(1),
+        canSee: n.canSee
+      }))
     }
   }
 

@@ -242,6 +242,30 @@ try {
   check('exactly one ability is selected', hud.selected === 1, `${hud.selected}`)
   check('the selected ability is described', hud.desc.length > 20, hud.desc.slice(0, 40))
 
+  // --- perception -----------------------------------------------------------
+  // NPCs used to be omniscient: the brain was handed a distance and nothing
+  // else, so it chased through hills. Perception is now a range gate plus a
+  // line-of-sight ray, staggered across the crowd.
+  const sight = await (async () => {
+    const near = await page.evaluate(() => window.__APEX.npcs().snapshot.npcs.filter((n) => n.canSee).length)
+    // 120 m: past the 48 m sight range, but short of the 220 m that re-homes the
+    // crowd, so the NPCs stay where they are and the range gate is the only
+    // thing being tested.
+    await page.evaluate(() => {
+      const p = window.__APEX.physics()
+      window.__APEX.teleport(p.x + 120, p.z + 120)
+    })
+    await new Promise((r) => setTimeout(r, 4000))
+    const far = await page.evaluate(() => ({
+      visible: window.__APEX.npcs().snapshot.npcs.filter((n) => n.canSee).length,
+      total: window.__APEX.npcs().snapshot.npcs.length
+    }))
+    return { near, far }
+  })()
+  check('an NPC in the open can see the player', sight.near > 0, `${sight.near} of them`)
+  check('no NPC sees the player from out of range', sight.far.visible === 0,
+    `${sight.far.visible} of ${sight.far.total} still see`)
+
   // --- input ---------------------------------------------------------------
   // A held check for a discrete action re-fires it every cooldown. Holding the
   // dodge key must produce exactly one dodge, not one every 0.9 s.

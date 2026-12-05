@@ -462,6 +462,19 @@ async function main(): Promise<void> {
     return !hit
   }
 
+  // The same ray that dulls sound behind terrain decides whether an NPC can
+  // see the player at all. Without it the brain is handed a distance and
+  // chases through hills.
+  npcs.sightTest = (x: number, z: number) => {
+    if (!query?.ready) return true
+    const from = sceneBundle.player.position
+    const dx = x - from.x
+    const dz = z - from.z
+    const distance = Math.hypot(dx, dz) || 1
+    const hit = query.cast(from.x, from.y + 1.2, from.z, dx / distance, 0, dz / distance, distance - 1)
+    return !hit
+  }
+
   powers.onBlast = (x, y, z, radius, strength) => {
     npcs.applyBlast(x, y, z, radius, strength)
     // Large tier: a blast is the loudest thing in the game, so it gets the
