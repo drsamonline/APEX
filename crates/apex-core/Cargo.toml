@@ -8,6 +8,15 @@ description = "Deterministic fixed-timestep simulation core for APEX (Batch 1)."
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+# wasm-opt ships with wasm-pack and its binaryen lags the Rust release that
+# emits the module. A newer rustc emits wasm features (reference types,
+# multi-value) the pinned wasm-opt cannot parse, and the whole build dies with
+# "error in parsing input" — which is what happened on 2026-12-05.
+# wasm-bindgen already strips what it can; the size cost of skipping wasm-opt is
+# a few kilobytes against a build that cannot break on a toolchain bump.
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = false
+
 [dependencies]
 wasm-bindgen = "0.2"
 apex-terrain = { path = "../apex-terrain" }
