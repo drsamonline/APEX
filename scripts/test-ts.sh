@@ -21,6 +21,8 @@ mkdir -p "$OUT"
   src/ai/brain.ts \
   src/audio/sfx.ts \
   src/core/clock.ts \
+  src/sim/ts-core.ts \
+  src/sim/types.ts \
   src/metrics/jitter.ts \
   src/world/rng.ts \
   src/core/quality.ts \
