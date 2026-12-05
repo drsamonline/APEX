@@ -255,16 +255,19 @@ try {
       const p = window.__APEX.physics()
       window.__APEX.teleport(p.x + 120, p.z + 120)
     })
-    await new Promise((r) => setTimeout(r, 4000))
-    const far = await page.evaluate(() => ({
-      visible: window.__APEX.npcs().snapshot.npcs.filter((n) => n.canSee).length,
-      total: window.__APEX.npcs().snapshot.npcs.length
-    }))
+    // Poll: perception updates every third tick per NPC, and a slow runner takes
+    // seconds to bank enough ticks. A fixed wait measured the harness.
+    const far = await until(async () => {
+      const state = await page.evaluate(() => ({
+        visible: window.__APEX.npcs().snapshot.npcs.filter((n) => n.canSee).length,
+        total: window.__APEX.npcs().snapshot.npcs.length
+      }))
+      return { ok: state.visible === 0, detail: `${state.visible} of ${state.total} still see` }
+    }, 30000)
     return { near, far }
   })()
   check('an NPC in the open can see the player', sight.near > 0, `${sight.near} of them`)
-  check('no NPC sees the player from out of range', sight.far.visible === 0,
-    `${sight.far.visible} of ${sight.far.total} still see`)
+  check('no NPC sees the player from out of range', sight.far.ok, sight.far.detail)
 
   // --- input ---------------------------------------------------------------
   // A held check for a discrete action re-fires it every cooldown. Holding the
