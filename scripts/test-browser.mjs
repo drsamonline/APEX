@@ -242,6 +242,19 @@ try {
   check('exactly one ability is selected', hud.selected === 1, `${hud.selected}`)
   check('the selected ability is described', hud.desc.length > 20, hud.desc.slice(0, 40))
 
+  // --- input ---------------------------------------------------------------
+  // A held check for a discrete action re-fires it every cooldown. Holding the
+  // dodge key must produce exactly one dodge, not one every 0.9 s.
+  const holdDodge = await (async () => {
+    const before = await page.evaluate(() => window.__APEX.dodges())
+    await page.keyboard.down('KeyX')
+    await new Promise((r) => setTimeout(r, 6000))
+    const during = await page.evaluate(() => window.__APEX.dodges())
+    await page.keyboard.up('KeyX')
+    return during - before
+  })()
+  check('holding the dodge key dodges once, not repeatedly', holdDodge <= 1, `${holdDodge} dodges while held`)
+
   // --- camera ---------------------------------------------------------------
   // A smoothed camera that is teleported whips across the level instead of
   // arriving. The rig cuts on a position discontinuity; this proves it.

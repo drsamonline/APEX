@@ -7,6 +7,9 @@ import { INPUT } from '../sim/types'
  */
 /** Orbit limits, radians. Negative pitch raises the camera, so PITCH_DOWN is
  *  the steepest look-down and PITCH_UP the steepest look-up. */
+/** Radial deadzone for the on-screen stick, on the vector length. */
+const STICK_DEADZONE = 0.22
+
 const PITCH_DOWN = -1.396 // -80 degrees
 const PITCH_UP = 0.785 // +45 degrees
 
@@ -86,16 +89,35 @@ export class InputState {
       const bit = keyToBit(code)
       if (bit) mask |= bit
     }
-    // The stick is analogue; the simulation takes a bitmask, so anything past a
-    // dead zone becomes the digital direction. Analogue speed arrives with the
-    // analog move vector in Batch 7.
-    if (this.touchY > 0.35) mask |= INPUT.FORWARD
-    if (this.touchY < -0.35) mask |= INPUT.BACK
-    if (this.touchX > 0.35) mask |= INPUT.RIGHT
-    if (this.touchX < -0.35) mask |= INPUT.LEFT
+    // The stick is analogue and the simulation takes a bitmask, so anything
+    // past the deadzone becomes a digital direction. The deadzone is radial,
+    // measured on the vector length: a per-axis test clips diagonals (0.3 on
+    // each axis is 0.42 of travel) and snaps movement to eight directions.
+    const mag = Math.hypot(this.touchX, this.touchY)
+    if (mag > STICK_DEADZONE) {
+      const nx = this.touchX / mag
+      const ny = this.touchY / mag
+      const octant = Math.atan2(ny, nx) / (Math.PI / 4)
+      const sector = ((Math.round(octant) % 8) + 8) % 8
+      if (sector === 0 || sector === 1 || sector === 7) mask |= INPUT.RIGHT
+      if (sector >= 1 && sector <= 3) mask |= INPUT.FORWARD
+      if (sector >= 3 && sector <= 5) mask |= INPUT.LEFT
+      if (sector >= 5 && sector <= 7) mask |= INPUT.BACK
+    }
     if (this.flyLatched) mask |= INPUT.FLY
     this.held = mask
     return mask | this.pressedThisTick
+  }
+
+  /**
+   * Edge read: true only on the frame the key went down.
+   *
+   * `sample()` returns a held mask, so `bits & DODGE` stays true for as long as
+   * the key is down and a discrete action re-fires every time its cooldown
+   * expires. Discrete actions read this instead.
+   */
+  pressed(bit: number): boolean {
+    return (this.pressedThisTick & bit) !== 0
   }
 
   /** Called by the on-screen stick. x is right, y is forward. */

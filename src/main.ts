@@ -735,6 +735,8 @@ async function main(): Promise<void> {
     const steps = frozen ? 0 : rawSteps
     const bits = input.sample()
   lastBits = bits
+  // Edges are consumed by the first sim step, so read them here.
+  const dodgePressed = input.pressed(INPUT.DODGE)
     for (let i = 0; i < steps; i++) {
       const t0 = performance.now()
       sim.tick(bits, input.yaw, FIXED_DT)
@@ -793,7 +795,8 @@ async function main(): Promise<void> {
     // cooldown. It is the one defensive move the player has.
     dodgeCooldown = Math.max(0, dodgeCooldown - dt)
     invulnerable = Math.max(0, invulnerable - dt)
-    if ((bits & INPUT.DODGE) !== 0 && dodgeCooldown === 0 && !knockedOut) {
+    // Edge, not held: holding the key must not dodge again every cooldown.
+    if (dodgePressed && dodgeCooldown === 0 && !knockedOut) {
       dodges++
       dodgeCooldown = 0.9
       invulnerable = 0.35
@@ -1165,6 +1168,7 @@ async function main(): Promise<void> {
       return { allowed: motionAllowed, shakeStrength: rig.shakeStrength }
     },
     trauma: () => rig.traumaNow,
+    dodgeState: () => ({ cooldown: +dodgeCooldown.toFixed(2), invulnerable: +invulnerable.toFixed(2) }),
     cameraInfo: () => {
       const c = rig.camera.position
       const p = physics.state

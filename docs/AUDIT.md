@@ -66,6 +66,13 @@ A read-through after the game grew: every number in the README against the build
 
 Two of those were over the 1 ms per-effect gate on this machine — water and AI. Water has since been benchmarked in isolation (`scripts/bench-ocean.sh`) at **0.28 ms**; the 5.3 ms was contention. AI now has one (`scripts/bench-ai.sh`): **0.076 ms per frame** for eight NPCs, 0.261 ms for thirty-two. Both effects pass their gate once measured properly.
 
+## Found by loading the input-systems skill
+
+| Item | Detail |
+| :--- | :--- |
+| The dodge was held, not edge | Holding `X` re-dodged every 0.9 s cooldown, forever. Now reads `input.pressed()`, which is true on the press frame only. |
+| Touch stick used a per-axis deadzone | Diagonals below 0.35 on each axis produced no movement at all, and everything snapped to eight directions. Now radial at 0.22 with the direction from the angle. |
+
 ## Found by loading the game-ui-ux skill
 
 | Item | Detail |

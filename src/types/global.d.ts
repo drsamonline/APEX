@@ -84,6 +84,8 @@ declare global {
       degraded: () => string[]
       motion: (on?: boolean) => { allowed: boolean; shakeStrength: number }
       trauma: () => number
+      dodges: () => number
+      dodgeState: () => { cooldown: number; invulnerable: number }
       cameraInfo: () => { x: number; y: number; z: number; distanceFromPlayer: number; pitch: number }
       endingVisible: () => boolean
       showEnding: () => boolean
