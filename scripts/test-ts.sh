@@ -28,6 +28,7 @@ mkdir -p "$OUT"
   src/world/heightmap.ts \
   src/core/quality.ts \
   src/render/character.ts \
+  src/render/humanoid.ts \
   src/vfx/powers.ts \
   src/vfx/abilities.ts \
   --outDir "$OUT" --module esnext --target es2022 --moduleResolution bundler --skipLibCheck
