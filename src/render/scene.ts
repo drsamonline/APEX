@@ -111,12 +111,53 @@ function addLights(scene: THREE.Scene, shadowRadius: number): THREE.DirectionalL
   return key
 }
 
+/** Plinth, shaft, capital — one geometry, still one draw call for all of them. */
+function columnGeometry(): THREE.BufferGeometry {
+  const parts = [
+    new THREE.BoxGeometry(2.2, 0.3, 2.2).translate(0, -0.85, 0),
+    new THREE.BoxGeometry(1.3, 1.4, 1.3).translate(0, 0, 0),
+    new THREE.BoxGeometry(2, 0.26, 2).translate(0, 0.83, 0)
+  ]
+  for (const part of parts) part.deleteAttribute('uv')
+  const merged = mergeSimple(parts)
+  for (const part of parts) part.dispose()
+  merged.computeBoundingSphere()
+  return merged
+}
+
+function mergeSimple(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const positions: number[] = []
+  const normals: number[] = []
+  const indices: number[] = []
+  let offset = 0
+  for (const part of parts) {
+    const pos = part.getAttribute('position')
+    const nor = part.getAttribute('normal')
+    const idx = part.getIndex()
+    for (let i = 0; i < pos.count; i++) {
+      positions.push(pos.getX(i), pos.getY(i), pos.getZ(i))
+      normals.push(nor.getX(i), nor.getY(i), nor.getZ(i))
+    }
+    if (idx) for (let i = 0; i < idx.count; i++) indices.push(idx.getX(i) + offset)
+    offset += pos.count
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3))
+  g.setIndex(indices)
+  return g
+}
+
 function buildObstacles(
   groundY: (x: number, z: number) => number,
   spawn: { x: number; z: number }
 ): THREE.InstancedMesh {
   const layout: Obstacle[] = generateLayout(0xa9e7, groundY, spawn)
-  const geometry = new THREE.BoxGeometry(2, 2, 2)
+  // A column, not a box. The ring of 1.8 x 6 m slabs read as random grey walls
+  // standing in a field, which is what "clipping errors" looked like from the
+  // ground. A plinth, a shaft and a capital make the same 44 instances read as
+  // a ruin, which is what the first mission asks the player to walk into.
+  const geometry = columnGeometry()
   // White base: the per-instance colour below *multiplies* this, so a tinted
   // base would darken every instance twice.
   const material = new THREE.MeshStandardMaterial({

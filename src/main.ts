@@ -3,6 +3,7 @@ import { FixedStepClock } from './core/clock'
 import { InputState } from './core/input'
 import { createTouchControls, prefersTouch } from './core/touch'
 import { createRenderer, readRenderInfo, type Backend } from './render/renderer'
+import { buildHumanoid } from './render/humanoid'
 import { buildScene } from './render/scene'
 import { createTerrainMaterial, setUnlitTerrain } from './render/materials'
 import { CameraRig } from './render/camera'
@@ -1261,7 +1262,23 @@ async function main(): Promise<void> {
         }
       })
     },
-    debug: { scene: sceneBundle.scene, renderer: bundle.renderer, physics, sim, streamer }
+    // Inspection hook: drop a humanoid in front of the player so a screenshot
+    // can show what the figure actually looks like from the normal camera.
+    previewFigure: (yaw = 0, distance = 4) => {
+      const p = physics.state
+      const fx = -Math.sin(input.yaw)
+      const fz = -Math.cos(input.yaw)
+      const geo = buildHumanoid()
+      const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 })
+      const mesh = new THREE.Mesh(geo, mat)
+      mesh.position.set(p.x + fx * distance, p.y - 1, p.z + fz * distance)
+      mesh.rotation.y = yaw
+      mesh.castShadow = true
+      mesh.name = 'preview-figure'
+      sceneBundle.scene.add(mesh)
+      return { x: +mesh.position.x.toFixed(1), z: +mesh.position.z.toFixed(1) }
+    },
+    debug: { scene: sceneBundle.scene, renderer: bundle.renderer, camera: rig.camera, player: sceneBundle.player, physics, sim, streamer }
   }
 
   if (benchMode) {

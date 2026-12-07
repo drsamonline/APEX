@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { Brain, INTENT, NPC_STATE } from './brain'
 import { Rng } from '../world/rng'
+import { buildHumanoid } from '../render/humanoid'
 
 /**
  * NPCs.
@@ -477,48 +478,24 @@ export class NpcManager {
   }
 }
 
-/** A low-poly figure: one geometry, one material, one draw call for all of them. */
+/**
+ * A low-poly figure: one geometry, one material, one draw call for all of them.
+ *
+ * The geometry is the shared humanoid — head, chest, arms, legs, a face on -Z —
+ * with vertex colours per part. The old figure here was a torso box, two leg
+ * boxes and a sphere, which read as a snowman rather than a person.
+ */
 function buildFigure(): THREE.BufferGeometry {
-  const parts = [
-    new THREE.BoxGeometry(0.34, 0.62, 0.2).translate(0, 0.34, 0),
-    new THREE.BoxGeometry(0.14, 0.4, 0.14).translate(-0.1, -0.13, 0),
-    new THREE.BoxGeometry(0.14, 0.4, 0.14).translate(0.1, -0.13, 0),
-    new THREE.SphereGeometry(0.13, 8, 6).translate(0, 0.78, 0)
-  ]
-  for (const p of parts) p.deleteAttribute('uv')
-  const merged = mergeGeometriesSimple(parts)
-  for (const p of parts) p.dispose()
-  // The parts are modelled around their own centre; lift the whole figure so its
-  // feet sit on y = 0, which is where the terrain height puts it.
-  merged.translate(0, 0.33, 0)
-  merged.computeBoundingSphere()
-  return merged
-}
-
-function mergeGeometriesSimple(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
-  const positions: number[] = []
-  const normals: number[] = []
-  const indices: number[] = []
-  let offset = 0
-  for (const part of parts) {
-    const pos = part.getAttribute('position')
-    const nor = part.getAttribute('normal')
-    const idx = part.getIndex()
-    for (let i = 0; i < pos.count; i++) {
-      positions.push(pos.getX(i), pos.getY(i), pos.getZ(i))
-      normals.push(nor.getX(i), nor.getY(i), nor.getZ(i))
-    }
-    if (idx) for (let i = 0; i < idx.count; i++) indices.push(idx.getX(i) + offset)
-    offset += pos.count
-  }
-  const geometry = new THREE.BufferGeometry()
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
-  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3))
-  geometry.setIndex(indices)
-  geometry.computeBoundingSphere()
-  return geometry
+  return buildHumanoid()
 }
 
 function figureMaterial(): THREE.Material {
-  return new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0.05 })
+  // Vertex colours carry the part detail (skin, cloth, boots); the per-instance
+  // colour still multiplies on top, so state tinting keeps working.
+  return new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    roughness: 0.85,
+    metalness: 0.05
+  })
 }

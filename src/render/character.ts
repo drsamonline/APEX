@@ -91,10 +91,19 @@ export function createCharacter(palette: CharacterPalette = PORTRAIT_PALETTE): C
     paint(new THREE.SphereGeometry(0.178, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), palette.hair)
       .scale(1, 1.05, 1)
       .translate(0, 0.8, -0.006),
-    // Visor on -Z. The camera sits behind the player at +Z, so anything on the
-    // front of the figure has to be on the negative side or the character spends
-    // the whole game staring down the lens.
-    paint(new THREE.BoxGeometry(0.2, 0.045, 0.03), palette.accent).translate(0, 0.79, -0.155)
+    // The front. Everything below sits on -Z because the camera is at +Z: from
+    // behind you see a plain head and a plain back, from the front you see eyes.
+    // Without this the figure looked identical from every side, which is why it
+    // read as facing the camera no matter where it pointed.
+    paint(new THREE.BoxGeometry(0.2, 0.045, 0.03), palette.accent).translate(0, 0.79, -0.155),
+    paint(new THREE.BoxGeometry(0.045, 0.035, 0.02), 0x14181c).translate(-0.058, 0.83, -0.163),
+    paint(new THREE.BoxGeometry(0.045, 0.035, 0.02), 0x14181c).translate(0.058, 0.83, -0.163),
+    // a hair mass at the back of the skull, so the head is not a smooth ball
+    paint(new THREE.SphereGeometry(0.15, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), palette.hair)
+      .scale(1, 1, 0.72)
+      .translate(0, 0.8, 0.055),
+    // jacket front, only on -Z
+    paint(new THREE.BoxGeometry(0.3, 0.5, 0.02), palette.accent).translate(0, 0.18, -0.125)
   ]
   const body = new THREE.Mesh(mergeAll(bodyParts), bodyMaterial)
   body.name = 'character-body'

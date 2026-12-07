@@ -81,6 +81,7 @@ declare global {
       save: () => boolean
       blastAt: (x: number, z: number, radius?: number, strength?: number) => { hit: number; downed: number }
       hudWrites: () => { written: number; skipped: number }
+      previewFigure: (yaw?: number, distance?: number) => { x: number; z: number }
       degraded: () => string[]
       motion: (on?: boolean) => { allowed: boolean; shakeStrength: number }
       trauma: () => number
@@ -109,7 +110,7 @@ declare global {
         wasmChecksum?: number
         delta?: number
       }>
-      debug: { scene: unknown; renderer: unknown; physics: unknown; sim: unknown; streamer: unknown }
+      debug: { camera: unknown; player: unknown; scene: unknown; renderer: unknown; physics: unknown; sim: unknown; streamer: unknown }
     }
   }
 }
