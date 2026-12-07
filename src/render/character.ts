@@ -88,16 +88,20 @@ export function createCharacter(palette: CharacterPalette = PORTRAIT_PALETTE): C
     paint(new THREE.CylinderGeometry(0.07, 0.08, 0.1, 8), palette.skin).translate(0, 0.62, 0),
     paint(new THREE.SphereGeometry(0.17, 14, 12), palette.skin).scale(1, 1.08, 0.95).translate(0, 0.79, 0),
     // hair: a cap sitting over the crown and back of the head
-    paint(new THREE.SphereGeometry(0.178, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), palette.hair)
+    // A cap over the crown only. At 0.58 * PI it came down over the brow and
+    // covered the face, which is why the head read as a solid ball.
+    paint(new THREE.SphereGeometry(0.178, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.42), palette.hair)
       .scale(1, 1.05, 1)
-      .translate(0, 0.8, -0.006),
+      .translate(0, 0.805, -0.006),
     // The front. Everything below sits on -Z because the camera is at +Z: from
     // behind you see a plain head and a plain back, from the front you see eyes.
     // Without this the figure looked identical from every side, which is why it
     // read as facing the camera no matter where it pointed.
     paint(new THREE.BoxGeometry(0.2, 0.045, 0.03), palette.accent).translate(0, 0.79, -0.155),
-    paint(new THREE.BoxGeometry(0.045, 0.035, 0.02), 0x14181c).translate(-0.058, 0.83, -0.163),
-    paint(new THREE.BoxGeometry(0.045, 0.035, 0.02), 0x14181c).translate(0.058, 0.83, -0.163),
+    // Eyes sit just proud of the head surface. At z = -0.163 they were level
+    // with it and the depth buffer swallowed them.
+    paint(new THREE.BoxGeometry(0.05, 0.042, 0.03), 0x14181c).translate(-0.058, 0.82, -0.172),
+    paint(new THREE.BoxGeometry(0.05, 0.042, 0.03), 0x14181c).translate(0.058, 0.82, -0.172),
     // a hair mass at the back of the skull, so the head is not a smooth ball
     paint(new THREE.SphereGeometry(0.15, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), palette.hair)
       .scale(1, 1, 0.72)
