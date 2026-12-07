@@ -765,7 +765,13 @@ async function main(): Promise<void> {
       sim.tick(bits, input.yaw, FIXED_DT)
       simMs += performance.now() - t0
       sim.read(stateBuf)
-      physics.step(FIXED_DT, stateBuf[SVX], stateBuf[SVY], stateBuf[SVZ])
+      physics.step(
+        FIXED_DT,
+        stateBuf[SVX],
+        stateBuf[SVY],
+        stateBuf[SVZ],
+        (stateBuf[SBITS] & STATE.FLYING) !== 0
+      )
       net?.step(bits, input.yaw, FIXED_DT)
       input.consumeEdges()
     }

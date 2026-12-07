@@ -19,6 +19,8 @@ export interface StepMessage {
   dx: number
   dy: number
   dz: number
+  /** Flying is a different movement mode: no ground snap, and down is allowed. */
+  flying?: boolean
 }
 
 export interface ResetMessage {

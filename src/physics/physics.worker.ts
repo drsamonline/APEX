@@ -249,14 +249,22 @@ async function init(
   })
 }
 
-function step(seq: number, dt: number, dx: number, dy: number, dz: number): void {
+function step(seq: number, dt: number, dx: number, dy: number, dz: number, flying = false): void {
   if (!world || !body || !collider || !controller) return
   const t0 = performance.now()
 
   // Standing on something: suppress the downward component the sim keeps
   // generating from gravity, which would otherwise translate the capsule a few
   // millimetres per step and read as a slow sink into the ground.
-  const pushDown = lastGrounded && dy < 0 ? 0 : dy
+  //
+  // Not while flying: holding descend near the ground produced no descent at
+  // all, because this zeroed the only downward input the player had.
+  const pushDown = !flying && lastGrounded && dy < 0 ? 0 : dy
+
+  // Snap-to-ground pulls the capsule down whenever the ground is within 0.45 m.
+  // In flight that is a constant downward force the player never asked for, and
+  // it made climbing away from the ground take seconds instead of a moment.
+  controller.enableSnapToGround(flying ? 0 : 0.45)
 
   world.timestep = dt
   controller.computeColliderMovement(collider, { x: dx, y: pushDown, z: dz })
@@ -338,7 +346,7 @@ scope.onmessage = (event: MessageEvent<ToWorker>): void => {
         })
         break
       case 'step':
-        step(msg.seq, msg.dt, msg.dx, msg.dy, msg.dz)
+        step(msg.seq, msg.dt, msg.dx, msg.dy, msg.dz, msg.flying === true)
         break
       case 'reset': {
         lastGrounded = false

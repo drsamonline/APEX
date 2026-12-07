@@ -68,7 +68,7 @@ export class PhysicsClient {
   }
 
   /** Queue one fixed step. Returns false when the worker is saturated. */
-  step(dt: number, vx: number, vy: number, vz: number): boolean {
+  step(dt: number, vx: number, vy: number, vz: number, flying = false): boolean {
     if (!this.ready) return false
     if (this.inFlight >= MAX_IN_FLIGHT) {
       this.dropped++
@@ -77,7 +77,7 @@ export class PhysicsClient {
     this.seq++
     this.inFlight++
     this.sentAt.set(this.seq, performance.now())
-    this.post({ type: 'step', seq: this.seq, dt, dx: vx * dt, dy: vy * dt, dz: vz * dt })
+    this.post({ type: 'step', seq: this.seq, dt, dx: vx * dt, dy: vy * dt, dz: vz * dt, flying })
     return true
   }
 
