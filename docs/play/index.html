@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="data:," />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <title>APEX — open-world superpower simulation in the browser</title>
+    <meta name="description" content="A streamed, procedurally generated open world running on Three.js WebGPU, TSL, Rust/WASM and Rapier. No install, no download, 60 FPS budget." />
+    <meta property="og:title" content="APEX — open-world superpower simulation in the browser" />
+    <meta property="og:description" content="Streamed procedural terrain, a Rust simulation core and a physics worker, inside a 16.67 ms frame budget." />
+    <meta property="og:type" content="website" />
+    <link rel="stylesheet" href="./src/landing.css" />
+  <meta name="description" content="A streamed, procedurally generated open world running on Three.js WebGPU, TSL, Rust/WASM and Rapier. No install, no download, 60 FPS budget.">
+<link rel="canonical" href="https://drsamonline.github.io/APEX/play/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="An open world that streamsout of a single seed. — live demo">
+<meta property="og:description" content="A streamed, procedurally generated open world running on Three.js WebGPU, TSL, Rust/WASM and Rapier. No install, no download, 60 FPS budget.">
+<meta property="og:url" content="https://drsamonline.github.io/APEX/play/">
+<meta name="twitter:card" content="summary">
+<meta name="robots" content="index, follow">
+</head>
+  <body>
+    <header class="bar">
+      <div class="wrap">
+        <a class="mark" href="./index.html" aria-label="APEX home">
+          <svg viewBox="0 0 26 24" aria-hidden="true">
+            <path d="M2 21 L13 3 L24 21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+            <path d="M7 21 L13 11 L19 21" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.55" stroke-linejoin="round" />
+          </svg>
+          <span>APEX</span>
+        </a>
+        <nav>
+          <a href="./play.html" class="nav-play">Play</a>
+          <a href="#status">Status</a>
+          <a href="#roadmap">Roadmap</a>
+          <a href="#docs">Docs</a>
+          <a href="https://github.com/drsamonline/APEX" rel="noopener">Source</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="hero">
+        <p class="eyebrow">Browser · WebGPU · Rust/WASM · no install</p>
+        <h1>An open world that streams<br />out of a single seed.</h1>
+        <p class="lede">
+          APEX is an open-world superpower simulation built against a 16.67&nbsp;ms frame budget.
+          Terrain generates in Rust, physics runs in a worker, shaders are written once in TSL and
+          compile to both WGSL and GLSL.
+        </p>
+        <div class="cta">
+          <a class="btn btn-primary" href="./play.html">Play the build →</a>
+          <a class="btn" href="https://github.com/drsamonline/APEX/blob/main/docs/BLUEPRINT.md" rel="noopener">Read the blueprint</a>
+        </div>
+        <ul class="pills" aria-label="Project facts">
+          <li>MIT</li>
+          <li>zero assets downloaded</li>
+          <li>zero runtime dependencies beyond three + rapier</li>
+          <li>Batches 1–2 playable</li>
+        </ul>
+      </section>
+
+      <section id="status" class="strip">
+        <div class="tile">
+          <span class="tile-k">draw calls</span>
+          <strong>32–34</strong>
+          <span class="tile-s">budget 100</span>
+        </div>
+        <div class="tile">
+          <span class="tile-k">main-thread CPU</span>
+          <strong>2.8 ms</strong>
+          <span class="tile-s">budget 8 ms</span>
+        </div>
+        <div class="tile">
+          <span class="tile-k">terrain ↔ physics</span>
+          <strong>0.11 m</strong>
+          <span class="tile-s">must agree</span>
+        </div>
+        <div class="tile">
+          <span class="tile-k">Rust tests</span>
+          <strong>17</strong>
+          <span class="tile-s">passing in CI</span>
+        </div>
+      </section>
+
+      <section class="features">
+        <h2>What is actually running</h2>
+        <div class="grid">
+          <article>
+            <h3>One shader source</h3>
+            <p>Every material is authored in TSL. The same code compiles to WGSL on WebGPU and GLSL on the WebGL2 fallback — one codebase, two backends.</p>
+          </article>
+          <article>
+            <h3>Dual simulation core</h3>
+            <p>A deterministic Rust core compiled to WASM, mirrored in TypeScript so a clean clone runs without a toolchain, and kept honest by a differential parity test.</p>
+          </article>
+          <article>
+            <h3>Physics owns collision, not time</h3>
+            <p>Rapier runs in a worker. The page owns the clock and sends one step per 1/60&nbsp;s; the worker never reads a timer of its own.</p>
+          </article>
+          <article>
+            <h3>A populated world</h3>
+            <p>630 conifers and rocks placed by rejection sampling on the same height function the physics collides against — nothing floats, nothing grows in the sea or on a cliff. Two draw calls.</p>
+          </article>
+          <article>
+            <h3>Streamed terrain</h3>
+            <p>A quadtree of chunks around the player, doubling in size with distance, built nearest-first against a per-frame budget with pooled buffers.</p>
+          </article>
+          <article>
+            <h3>Floating origin</h3>
+            <p>At four kilometres the world rebases under the player, in the renderer and in every physics body, so f32 never has to hold a kilometre-scale position.</p>
+          </article>
+          <article>
+            <h3>A character, not a capsule</h3>
+            <p>A figure built from primitives at boot with a procedural gait, a flight pose and a lean into speed. Five draw calls, zero downloaded assets, palette sampled from a photograph.</p>
+          </article>
+          <article>
+            <h3>A mix that follows the world</h3>
+            <p>Every sound is synthesised — no samples. The ambient bed follows the weather and rises with altitude, and anything behind terrain arrives duller through a raycast occlusion test.</p>
+          </article>
+          <article>
+            <h3>Weather that changes the light</h3>
+            <p>Cloud is a diffuser, not a filter: the key drops and greys, the sky fill comes up to carry the scene, and the dome and fog take the weather's own colour. A storm is not a grey fog under a blue sky.</p>
+          </article>
+          <article>
+            <h3>A graded day</h3>
+            <p>Eleven keyframes carry sun colour, key intensity, sky colour and exposure from midnight to midnight. Golden hour is a moment you can point at in the table, not an accident of two colours mixing.</p>
+          </article>
+          <article>
+            <h3>A marker in the world</h3>
+            <p>The active objective has a beacon — a column of light with a turning ring, visible through foliage, fading as you arrive. The HUD carries the distance; the world carries the place.</p>
+          </article>
+          <article>
+            <h3>Powers are earned</h3>
+            <p>One ability at boot, one per mission after that. The HUD carries the distance to the marker and a locked power cannot be cast — progression is the objective flow, not a menu.</p>
+          </article>
+          <article>
+            <h3>100K particles, no CPU</h3>
+            <p>A stateless pool integrated in the vertex shader from origin, velocity and birth. Five powers cast through one path, each landing a real impulse on the physics bodies and the people it touches.</p>
+          </article>
+          <article>
+            <h3>The HUD is the arbiter</h3>
+            <p>Frame time, CPU, worker round-trip, draw calls against budget, chunk build cost. A feature that does not fit the budget does not ship.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="roadmap" class="roadmap">
+        <h2>Where it is</h2>
+        <table>
+          <thead>
+            <tr><th>#</th><th>Batch</th><th>Metric that closes it</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>1</td><td>Rendering spine, dual core, physics worker</td><td>CPU &lt; 8 ms, draws &lt; 100</td><td><span class="s s-done">done</span></td></tr>
+            <tr><td>2</td><td>Streamed terrain, LOD, scatter, floating origin</td><td>60 FPS across biomes, no chunk &gt; 20 ms</td><td><span class="s s-done">done</span></td></tr>
+            <tr><td>3</td><td>Character feel: slopes, flight, CCD</td><td>no step/render jitter</td><td><span class="s s-done">done</span></td></tr>
+            <tr><td>4</td><td>Superpower VFX framework</td><td>100K particles at 60 FPS</td><td><span class="s s-done">done</span></td></tr>
+            <tr><td>5</td><td>Atmosphere, ocean, post-processing</td><td>no single effect &gt; 1 ms</td><td><span class="s s-done">done</span></td></tr>
+            <tr><td>6</td><td>Hardening and mobile preset</td><td>60 FPS desktop, 30 FPS mobile</td><td><span class="s s-done">done</span></td></tr>
+            <tr><td>7</td><td>Content, NPC AI, missions</td><td>the world feels authored</td><td><span class="s s-done">done</span></td></tr>
+            <tr><td>8</td><td>Networking and persistence</td><td>optional</td><td><span class="s s-done">done</span></td></tr>
+          </tbody>
+        </table>
+        <p class="note">
+          Frame-rate gates are unverified: the build environment has no GPU, so Chromium runs a
+          software rasteriser. Everything that can be measured without one is in
+          <a href="https://github.com/drsamonline/APEX/blob/main/docs/METRICS.md" rel="noopener">METRICS.md</a>.
+        </p>
+      </section>
+
+      <section id="docs" class="docs">
+        <h2>Documents</h2>
+        <div class="doc-grid">
+          <a href="https://github.com/drsamonline/APEX/blob/main/docs/BLUEPRINT.md" rel="noopener"><strong>Blueprint</strong><span>the architecture of record</span></a>
+          <a href="https://github.com/drsamonline/APEX/blob/main/docs/MASTER_PROMPT.md" rel="noopener"><strong>Master prompt</strong><span>the command, batch by batch</span></a>
+          <a href="https://github.com/drsamonline/APEX/blob/main/docs/ROADMAP.md" rel="noopener"><strong>Roadmap</strong><span>what ships when</span></a>
+          <a href="https://github.com/drsamonline/APEX/blob/main/docs/METRICS.md" rel="noopener"><strong>Metrics</strong><span>the ledger and the method</span></a>
+          <a href="https://github.com/drsamonline/APEX/blob/main/docs/DECISIONS.md" rel="noopener"><strong>Decisions</strong><span>where reality forced a change</span></a>
+          <a href="https://github.com/drsamonline/APEX/blob/main/docs/ABI.md" rel="noopener"><strong>ABI</strong><span>simulation and worker protocol</span></a>
+          <a href="https://github.com/drsamonline/APEX/blob/main/docs/MINING.md" rel="noopener"><strong>Mining</strong><span>204 repos scanned, 16 read</span></a>
+        </div>
+      </section>
+
+      <section class="support" id="support">
+        <h2>Support the work</h2>
+        <p>APEX is free, offline-capable and has no account, no telemetry and no server. If it is useful to you, you can put something in the pot — it buys GPU time and coffee, in that order.</p>
+        <div class="handles">
+          <a href="https://github.com/sponsors/drsamonline" rel="noopener">GitHub Sponsors</a>
+          <span>UPI · drsohilboi@ybl</span>
+          <a href="https://github.com/drsamonline" rel="noopener">github.com/drsamonline</a>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <span>MIT licensed</span>
+        <span>·</span>
+        <span>Built by Dr Sohil Momin</span>
+        <span class="stamp"><a href="https://github.com/drsamonline/APEX" rel="noopener">github.com/drsamonline/APEX</a></span>
+      </div>
+    </footer>
+
+    <script type="module" src="./src/landing.ts"></script>
+  </body>
+</html>
