@@ -66,6 +66,14 @@ A read-through after the game grew: every number in the README against the build
 
 Two of those were over the 1 ms per-effect gate on this machine — water and AI. Water has since been benchmarked in isolation (`scripts/bench-ocean.sh`) at **0.28 ms**; the 5.3 ms was contention. AI now has one (`scripts/bench-ai.sh`): **0.076 ms per frame** for eight NPCs, 0.261 ms for thirty-two. Both effects pass their gate once measured properly.
 
+## Found by looking from altitude
+
+| Item | Detail |
+| :--- | :--- |
+| The fog did not match the sky's horizon | Day grading set fog to the tint alone; the dome shows tint x its baked horizon colour, up to 78 % brighter. A hard curved band across the sky. |
+| 30 m chunk skirts were visible as walls | Enough to cover any LOD gap and 25 m more than needed; at a shallow angle they read as z-fighting. Now 6 m. |
+| The sky dome did not follow the camera | A 900 m sphere at the origin, outrun by flying up or walking far. |
+
 ## Found by loading the shader-programming skill
 
 | Item | Detail |

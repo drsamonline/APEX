@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { SKY_HORIZON } from '../render/scene'
 
 /**
  * Day/night cycle.
@@ -139,17 +140,19 @@ export class DayNight {
     // on it. The world has to stay readable at 2 a.m.
     hemi.intensity = 0.62 + daylight * 0.62
 
-    // Sky and fog share one colour, which is what stops the horizon showing a
-    // seam where the terrain ends and the dome begins. Mutated, not replaced:
-    // assigning a new Color every frame makes the renderer re-resolve its clear.
-    if (scene.background instanceof THREE.Color) scene.background.copy(this.skyColour)
-    else scene.background = this.skyColour.clone()
-    if (scene.fog instanceof THREE.Fog) scene.fog.color.copy(this.skyColour)
-
     // The dome carries its own gradient; this tints it, warm at the horizon and
     // neutral at noon, so a sunset shows in the sky and not only in the fog.
     const skyMaterial = sky.material as THREE.MeshBasicMaterial
     skyMaterial.color.copy(this.skyColour).lerp(WHITE, 0.08 + daylight * 0.7)
+
+    // Fog must match what the dome actually shows at the horizon, which is the
+    // tint *times* the dome's baked horizon colour — not the tint alone. Setting
+    // fog to the bare tint left the horizon up to 78 % brighter than the fog and
+    // drew a hard curved seam across the sky, which is what read as clipping.
+    const horizon = new THREE.Color(SKY_HORIZON).multiply(skyMaterial.color)
+    if (scene.background instanceof THREE.Color) scene.background.copy(horizon)
+    else scene.background = horizon.clone()
+    if (scene.fog instanceof THREE.Fog) scene.fog.color.copy(horizon)
 
     if (renderer) renderer.toneMappingExposure = exposure
   }

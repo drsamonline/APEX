@@ -921,6 +921,12 @@ async function main(): Promise<void> {
       stateBuf[SVZ]
     )
 
+    // The sky dome is a sphere of radius 900 sitting at the origin. Fly above
+    // it, or walk far enough from the origin, and you leave it — which shows as
+    // a hard edge across the sky and then nothing. A dome follows the camera.
+    const sky = sceneBundle.scene.getObjectByName('sky')
+    if (sky) sky.position.copy(rig.camera.position)
+
     // The shadow camera follows the player, so the map stays tight.
     if (profile.shadowMapSize > 0) {
       const sunDir = dayNight ? dayNight.direction() : new THREE.Vector3(0.5, 0.8, 0.3)

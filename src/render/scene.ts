@@ -47,13 +47,17 @@ export async function buildScene(
   return { scene, player, character, obstacles, drawCallBudget, sun }
 }
 
+/** The dome's horizon colour. The fog has to match it or the horizon shows a
+ *  seam where the fogged terrain meets the sky. */
+export const SKY_HORIZON = 0x6f9fbb
+
 function buildSkyDome(): THREE.Mesh {
   const geometry = new THREE.SphereGeometry(900, 24, 12)
   const position = geometry.getAttribute('position')
   const colors = new Float32Array(position.count * 3)
   // Bright enough that a day tint reads as sky rather than as night: the
   // day/night cycle multiplies this, it does not replace it.
-  const horizon = new THREE.Color(0x6f9fbb)
+  const horizon = new THREE.Color(SKY_HORIZON)
   const zenith = new THREE.Color(0x1b3450)
   const c = new THREE.Color()
 

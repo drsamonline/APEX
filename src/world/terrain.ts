@@ -42,7 +42,7 @@ export const DEFAULT_TERRAIN_OPTIONS: TerrainOptions = {
   splitFactor: 1.9,
   viewDistance: 620,
   chunkRes: 24,
-  skirtDepth: 30,
+  skirtDepth: 6,
   buildBudgetMs: 2.5
 }
 
