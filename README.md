@@ -2,6 +2,12 @@
 
 # APEX
 
+<!-- shot:start -->
+
+![Screenshot](docs/shot.png)
+
+<!-- shot:end -->
+
 <!-- visual:start -->
 <p align="center">
   <img src="assets/readme/card.svg" alt="APEX: A browser-based open-world superpower simulation built on Three.js (WebGPU + TSL), Rust/WASM and Rapier. Batch 1 of 7 is playable." width="100%">
