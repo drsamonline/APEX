@@ -198,3 +198,11 @@ Built by [Dr Sohil Momin](https://github.com/drsamonline). Runtime dependencies:
 ## Licence
 
 MIT — see [LICENSE](LICENSE).
+
+## Tests
+
+`node test-node.js` runs the suite and prints the total, which is the number this section states:
+
+```
+105 passed, 0 failed
+```
